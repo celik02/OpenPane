@@ -5,7 +5,7 @@
 
 /* Maximum number of tasks that can block on a single Mutex or Semaphore.
  * Raise this if you add more tasks that contend on the same resource. */
-#define MAX_WAITERS 3
+#define MAX_WAITERS 4
 
 /* ---- Mutex ---------------------------------------------------------------
  * Binary lock: only one task may hold it at a time.
@@ -26,6 +26,8 @@ public:
 private:
     volatile uint32_t locked_  = 0;       /* 0 = free, 1 = held            */
     uint8_t           owner_   = 0xFF;    /* task index that holds the lock */
+    uint32_t          owner_base_priority_ = 0;  /* owner's priority before any inheritance boost */
+    bool              owner_boosted_ = false;
     uint8_t           waiters_[MAX_WAITERS];
     uint8_t           waiter_count_ = 0;
 };

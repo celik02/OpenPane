@@ -9,8 +9,8 @@ Mutex uart_mutex;
 
 TCB tasks[MAX_TASKS] = {
     { (volatile uint32_t *)T1_STACK_START,   uart_task,   TaskState::READY, 0,   "uart",   (uint32_t *)(T1_STACK_START   - SIZEOF_STACK), SIZEOF_STACK, 0 },
-    { (volatile uint32_t *)T2_STACK_START,   led200_task, TaskState::READY, 1,   "led200", (uint32_t *)(T2_STACK_START   - SIZEOF_STACK), SIZEOF_STACK, 1 },
-    { (volatile uint32_t *)T3_STACK_START,   led500_task, TaskState::READY, 2,   "led500", (uint32_t *)(T3_STACK_START   - SIZEOF_STACK), SIZEOF_STACK, 2 },
+    { (volatile uint32_t *)T2_STACK_START,   led200ms_task, TaskState::READY, 1,   "led200", (uint32_t *)(T2_STACK_START   - SIZEOF_STACK), SIZEOF_STACK, 1 },
+    { (volatile uint32_t *)T3_STACK_START,   led500ms_task, TaskState::READY, 2,   "led500", (uint32_t *)(T3_STACK_START   - SIZEOF_STACK), SIZEOF_STACK, 2 },
     { (volatile uint32_t *)T4_STACK_START,   dummy_task,  TaskState::READY, 3,   "dummy",  (uint32_t *)(T4_STACK_START   - SIZEOF_STACK), SIZEOF_STACK, 3 },
     { (volatile uint32_t *)IDLE_STACK_START, idle_task,   TaskState::READY, 255, "idle",   (uint32_t *)(IDLE_STACK_START - SIZEOF_STACK), SIZEOF_STACK, 4 },
 };
@@ -41,7 +41,7 @@ void enable_processor_faults(void)
 __attribute__((naked)) void init_scheduler_stack(uint32_t sched_top_of_stack)
 {
     __asm volatile (
-        "MSR MSP, %[stack_top]\n"
+        "MSR MSP, %[stack_top]\n"  // set MSP to top of scheduler stack (scheduler runs on MSP, tasks run on PSP)
         "BX LR\n"
         :
         : [stack_top] "r" (sched_top_of_stack)
@@ -105,22 +105,30 @@ extern "C" uint32_t get_psp_value(){
     return (uint32_t)tasks[current_task_index].stack_pointer;
 }
 
-/* Walk the real tasks (0..MAX_TASKS-2) in round-robin order starting after the
- * current task. Pick the first one whose state is READY.
+/* Pick the highest-priority READY real task (0..MAX_TASKS-2). Lower priority
+ * value wins. Among equal-priority candidates, prefer round-robin order
+ * starting just after the current task, so equal-priority tasks still share
+ * the CPU fairly instead of one starving the others.
  * If every real task is BLOCKED, fall through to the idle task (MAX_TASKS-1).
  * Idle is never BLOCKED — it always runs when nothing else can. */
 extern "C" void update_next_task(void) {
     uint8_t real_tasks = MAX_TASKS - 1;  /* idle is the last slot, not part of rotation */
 
+    uint8_t best = 0xFF;
+    uint32_t best_priority = 0xFFFFFFFFu;
+
     for (uint8_t i = 1; i <= real_tasks; i++) {
         uint8_t candidate = (current_task_index + i) % real_tasks;
-        if (tasks[candidate].state == TaskState::READY) {
-            current_task_index = candidate;
-            return;
+        if (tasks[candidate].state != TaskState::READY)
+            continue;
+
+        if (tasks[candidate].priority < best_priority) {
+            best_priority = tasks[candidate].priority;
+            best = candidate;
         }
     }
 
-    current_task_index = MAX_TASKS - 1;  /* all real tasks blocked — run idle */
+    current_task_index = (best != 0xFF) ? best : (MAX_TASKS - 1);
 }
 
 /* Issue SVC #0 to hand control to SVC_Handler, which performs the first task launch.
@@ -180,13 +188,13 @@ void uart_task(void *)
     while (1)
     {
         uart_mutex.lock();
-        printf("tick=%lu  idle_hits=%lu\n", global_ms_tick, idle_count);
+        printf("[%lu][task %u] tick=%lu  idle_hits=%lu\n", global_ms_tick, current_task_index, global_ms_tick, idle_count);
         uart_mutex.unlock();
         systick_delay_ms(1000);
     }
 }
 
-void led200_task(void *)
+void led200ms_task(void *)
 {
     /* Configure PA5 (LD2) as output */
     RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN;
@@ -196,15 +204,20 @@ void led200_task(void *)
     while (1)
     {
         GPIOA->ODR ^= (1U << 5);
+
+        uart_mutex.lock();
+        printf("[%lu][task %u] led200\n", global_ms_tick, current_task_index);
+        uart_mutex.unlock();
+
         systick_delay_ms(200);
     }
 }
 
-void led500_task(void *)
+void led500ms_task(void *)
 {
     while (1){
         uart_mutex.lock();
-        printf("<l5, 5>\n");
+        printf("[%lu][task %u] led500\n", global_ms_tick, current_task_index);
         uart_mutex.unlock();
         systick_delay_ms(500);
     }
@@ -215,7 +228,7 @@ void dummy_task(void *)
     while (1)
     {
         uart_mutex.lock();
-        printf("Hello from Dummy Task!\n");
+        printf("[%lu][task %u] dummy\n", global_ms_tick, current_task_index);
         uart_mutex.unlock();
         systick_delay_ms(200);
     }

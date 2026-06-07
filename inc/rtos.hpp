@@ -7,8 +7,8 @@
 using TaskFunc = void(*)(void*);
 
 void uart_task(void *);
-void led200_task(void *);
-void led500_task(void *);
+void led200ms_task(void *);
+void led500ms_task(void *);
 void dummy_task(void *);
 void idle_task(void *);
 
@@ -24,10 +24,10 @@ struct TCB {
     TaskState          state;
     uint32_t           priority;      /* lower number = higher priority */
     const char        *name;
-    uint32_t          *stack_base;    /* base of allocated stack (for bounds checking) */
+    uint32_t          *stack_base;    /* base of allocated stack (for bounds checking), bottom of stack*/
     uint32_t           stack_size;
     uint8_t            pid;
-    uint32_t           wake_tick;     /* global_ms_tick value at which this task unblocks */
+    uint32_t           wake_tick;     /* global_ms_tick value at which this task unblocks, for sleeping tasks */
 };
 
 extern TCB tasks[MAX_TASKS];
