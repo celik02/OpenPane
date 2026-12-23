@@ -112,3 +112,9 @@ This magic value tells the CPU what mode to return to:
 
 Any other `EXC_RETURN` value would return to Handler mode or use MSP,
 which would corrupt the scheduler's stack.
+
+---
+
+> **Update (phase1/rtos-complete):** the kernel now also stores EXC_RETURN
+> (and, for FPU tasks, S16–S31) in the software frame, so the software
+> frame is 9 words, not 8. See [phase1-rtos.md §5](phase1-rtos.md#5-the-context-switch--pendsv_handler--pendsv_switch).

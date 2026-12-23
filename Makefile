@@ -14,18 +14,33 @@ OPT   = -Og
 C_SOURCES = \
 src/system_stm32f4xx.c
 
+# Kernel + platform
 CXX_SOURCES = \
 src/main.cpp \
 src/rtos.cpp \
-src/syscalls.cpp \
-src/sync.cpp
+src/sync.cpp \
+src/logger.cpp \
+src/fault_handlers.cpp \
+src/syscalls.cpp
+
+# Register-level peripheral drivers
+CXX_SOURCES += \
+src/drivers/clock.cpp \
+src/drivers/usart2.cpp
+
+# Portable logic shared with the host unit tests (lib/*.cpp)
+LIB_SOURCES =
+CXX_SOURCES += $(LIB_SOURCES)
 
 ASM_SOURCES = startup/startup_stm32f446xx.s
 
 ######################################
 # Toolchain
 ######################################
-PREFIX = arm-none-eabi-
+# Override if the toolchain is not on PATH, e.g.
+#   make TOOLCHAIN_DIR=/opt/arm-gnu-toolchain/bin/
+TOOLCHAIN_DIR ?=
+PREFIX = $(TOOLCHAIN_DIR)arm-none-eabi-
 CC  = $(PREFIX)gcc
 CXX = $(PREFIX)g++
 AS  = $(PREFIX)gcc -x assembler-with-cpp
@@ -44,16 +59,22 @@ MCU      = $(CPU) -mthumb $(FPU) $(FLOAT)
 
 C_DEFS   = -DSTM32F446xx
 
+# make DEMO_NO_MUTEX=1 → logger skips its mutex (Phase 1 garbled-UART demo)
+ifeq ($(DEMO_NO_MUTEX), 1)
+C_DEFS  += -DDEMO_NO_MUTEX
+endif
+
 ROOT = $(abspath .)
 
 C_INCLUDES = \
 -I$(ROOT)/inc \
+-I$(ROOT)/lib \
 -I$(ROOT)/CMSIS/core \
 -I$(ROOT)/CMSIS/device/Include
 
 CFLAGS   = $(MCU) $(C_DEFS) $(C_INCLUDES) $(OPT) -Wall -fdata-sections -ffunction-sections
 CXXFLAGS = $(MCU) $(C_DEFS) $(C_INCLUDES) $(OPT) -Wall -fdata-sections -ffunction-sections \
-           -std=c++17 -fno-exceptions -fno-rtti
+           -std=c++17 -fno-exceptions -fno-rtti -fno-threadsafe-statics
 ASFLAGS  = $(MCU) $(OPT) -Wall -fdata-sections -ffunction-sections
 
 ifeq ($(DEBUG), 1)
@@ -66,7 +87,8 @@ CXXFLAGS += -MMD -MP -MF"$(@:%.o=%.d)"
 
 LDSCRIPT = linker/stm32f446re.ld
 LDFLAGS  = $(MCU) -specs=nano.specs -T$(LDSCRIPT) -lc -lm -lnosys \
-           -Wl,-Map=$(BUILD_DIR)/$(TARGET).map,--cref -Wl,--gc-sections
+           -Wl,-Map=$(BUILD_DIR)/$(TARGET).map,--cref -Wl,--gc-sections \
+           -Wl,--no-warn-rwx-segments -Wl,--print-memory-usage
 
 ######################################
 # Build
@@ -115,6 +137,33 @@ $(BUILD_DIR):
 
 clean:
 	-rm -fR $(BUILD_DIR)
+
+######################################
+# Host unit tests (no ARM toolchain needed)
+#
+#   make test
+#
+# Builds every tests/test_*.cpp together with the portable code in lib/
+# using the host compiler, then runs the doctest binary. Only pure logic
+# lives in lib/ — no CMSIS, no registers — which is what makes this work.
+######################################
+HOST_CXX      ?= clang++
+TEST_DIR       = tests
+TEST_BUILD     = $(BUILD_DIR)/host-tests
+TEST_SOURCES   = $(wildcard $(TEST_DIR)/test_*.cpp) $(TEST_DIR)/doctest_main.cpp $(LIB_SOURCES)
+TEST_CXXFLAGS  = -std=c++17 -Wall -Wextra -g -O0 -fsanitize=address,undefined \
+                 -I$(ROOT)/lib -I$(ROOT)/$(TEST_DIR) -I$(ROOT)/$(TEST_DIR)/vendor
+
+test: $(TEST_BUILD)/run_tests
+	$(TEST_BUILD)/run_tests
+
+$(TEST_BUILD)/run_tests: $(TEST_SOURCES) $(wildcard lib/*.hpp) $(wildcard $(TEST_DIR)/*.hpp) | $(TEST_BUILD)
+	$(HOST_CXX) $(TEST_CXXFLAGS) $(TEST_SOURCES) -o $@
+
+$(TEST_BUILD):
+	mkdir -p $@
+
+.PHONY: all clean flash test
 
 flash: $(BUILD_DIR)/$(TARGET).elf
 	openocd -f interface/stlink.cfg -f target/stm32f4x.cfg \

@@ -45,22 +45,40 @@ every peripheral by reading the reference manual and writing to registers direct
 ## Project Structure
 
 ```
-stm32-eink-dashboard/
-├── CMSIS/
-│   ├── core/               # ARM Cortex-M4 core headers (from ARM-software/CMSIS_5)
-│   └── device/             # STM32F4 peripheral register definitions (from STMicroelectronics/cmsis_device_f4)
-├── src/
-│   └── main.c              # Application code
-├── startup/
-│   └── startup_stm32f446xx.s  # Reset handler and vector table (assembly)
-├── linker/
-│   └── stm32f446re.ld      # Linker script — memory map and section placement
-├── .vscode/
-│   ├── c_cpp_properties.json  # IntelliSense config
-│   ├── tasks.json             # Build task (Ctrl+Shift+B)
-│   └── launch.json            # Debug config (Cortex-Debug + OpenOCD)
-└── Makefile                # Build system
+OpenPane/
+├── CMSIS/                  # ARM core + ST device register headers (vendor, untouched)
+├── inc/                    # Firmware headers (kernel, sync, logger, config)
+│   └── drivers/            # Register-level peripheral driver headers
+├── src/                    # Firmware sources (kernel, sync, main, syscalls, faults)
+│   └── drivers/            # Register-level peripheral drivers (clock, USART, SPI, …)
+├── lib/                    # PORTABLE logic: no CMSIS, no registers → unit-tested on the PC
+├── tests/                  # doctest unit tests for lib/ (`make test`)
+│   └── vendor/doctest.h
+├── startup/                # Reset handler + vector table (assembly)
+├── linker/                 # Linker script(s)
+├── tools/                  # Host-side scripts (Python)
+├── docs/                   # Study notes: one document per phase + references
+└── Makefile
 ```
+
+The split between `src/` and `lib/` is deliberate: anything that only
+*computes* (parsers, framing, CRC, graphics, scheduling decisions) lives in
+`lib/` and is tested on the host. Anything that touches hardware stays in
+`src/`.
+
+---
+
+## Implementation Guide (study order)
+
+Each phase of [OpenPane.md](OpenPane.md) is implemented on its own branch.
+Every branch starts from the one before it, so later branches contain
+everything earlier ones do.
+
+| Branch | Phase | Study notes |
+| --- | --- | --- |
+| `phase1/rtos-complete` | RTOS core: critical sections, timed waits, FPU-aware PendSV, test harness | [docs/phase1-rtos.md](docs/phase1-rtos.md) |
+
+Build and test instructions for every branch: [docs/building.md](docs/building.md).
 
 ---
 
@@ -190,6 +208,7 @@ regenerates `compile_commands.json` so clangd stays in sync.
 ```bash
 make clean      # Remove the build/ directory
 make flash      # Build and flash via OpenOCD (see Flashing section)
+make test       # Build and run host unit tests (clang++, no ARM toolchain needed)
 ```
 
 ### Build flags
@@ -198,6 +217,8 @@ make flash      # Build and flash via OpenOCD (see Flashing section)
 | --------- | ------- | ----------------------------------------------- |
 | `DEBUG` | `1`   | Adds `-g -gdwarf-2`; set to `0` for release |
 | `OPT`   | `-Og` | Optimise for debugging; use `-O2` for release |
+| `TOOLCHAIN_DIR` | empty | Directory (with trailing `/`) holding `arm-none-eabi-*` if not on PATH |
+| `DEMO_NO_MUTEX` | unset | `1` → logger skips its mutex (Phase 1 garbled-output demo) |
 
 Override on the command line:
 

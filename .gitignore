@@ -4,3 +4,11 @@
 .vscode
 compile_commands.json
 build
+
+# Credentials (Phase 3+) — copy inc/secrets.example.h to inc/secrets.h
+inc/secrets.h
+
+# Python
+__pycache__/
+*.pyc
+.venv/

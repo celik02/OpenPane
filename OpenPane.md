@@ -27,13 +27,13 @@
   * [X] Set LR = `0xFFFFFFFD` (EXC_RETURN, PSP, Thread mode)
   * [X] Zero out software-saved registers R4–R11 below the frame
 * [X] Point `tcb->sp` to correct position after fake-stacking
-* [ ] **Test infrastructure:** Add `tests/` directory with [doctest](https://github.com/doctest/doctest) single-header framework
-* [ ] **Test infrastructure:** Add `make test` target to Makefile (native `clang++` build, no ARM toolchain)
-* [ ] **Test:** Write `tests/test_rtos.cpp` — verify `init_tasks_stack()` fake frame layout
-  * [ ] xPSR = `0x01000000` for all tasks
-  * [ ] PC = correct task function address per task
+* [X] **Test infrastructure:** Add `tests/` directory with [doctest](https://github.com/doctest/doctest) single-header framework
+* [X] **Test infrastructure:** Add `make test` target to Makefile (native `clang++` build, no ARM toolchain)
+* [X] **Test:** Write `tests/test_task_frame.cpp` — verify `task_stack_init()` fake frame layout
+  * [X] xPSR = `0x01000000` for all tasks
+  * [X] PC = correct task function address per task
   * [ ] LR = `0xFFFFFFFD` (EXC_RETURN, PSP, Thread mode)
-  * [ ] R4–R11 slots below the frame are zero
+  * [X] R4–R11 slots below the frame are zero
 * [X] **Validate:** TCB stack pointer values look correct in GDB memory view (do NOT run scheduler yet)
 
 ### Layer 3 — PendSV Context Switch
@@ -55,17 +55,17 @@
 * [X] Define `task_list[MAX_TASKS]` and `current_task_idx`
 * [X] Implement `scheduler_next_task()` — circular index, skip BLOCKED tasks
 * [X] Implement `scheduler_start()` — init PSP, set first task, enable SysTick
-* [ ] Protect task list access with `__disable_irq()` / `__enable_irq()` (or BASEPRI)
+* [X] Protect task list access with `__disable_irq()` / `__enable_irq()` (or BASEPRI) — `CriticalSection` in `inc/critical.hpp`
 * [X] **Validate:** All 4 tasks running, UART shows round-robin order, LEDs at correct frequencies
 
 ### Layer 5 — Mutex
 
-* [ ] Implement `Mutex` class with `lock()` and `unlock()`
-* [ ] Use LDREX/STREX for atomic test-and-set
-* [ ] On lock failure: set task state to BLOCKED, trigger PendSV
-* [ ] On unlock: unblock waiting task
-* [ ] Protect mutex operations in a critical section
-* [ ] **Validate:** Without mutex → garbled UART output. With mutex → clean interleaved output
+* [X] Implement `Mutex` class with `lock()` and `unlock()`
+* [X] Use LDREX/STREX for atomic test-and-set
+* [X] On lock failure: set task state to BLOCKED, trigger PendSV
+* [X] On unlock: unblock waiting task
+* [X] Protect mutex operations in a critical section
+* [ ] **Validate:** Without mutex → garbled UART output. With mutex → clean interleaved output (`make DEMO_NO_MUTEX=1` vs `make`)
 
 ### Phase 1 Debugging Checklist
 
@@ -331,7 +331,7 @@
 * [X] Create GitHub repository: `openpane`
 * [X] Add `LICENSE` (MIT)
 * [X] Add `README.md` with project description and phase overview
-* [ ] Add `secrets.h` to `.gitignore`
+* [X] Add `secrets.h` to `.gitignore`
 * [ ] Confirm Makefile builds cleanly on fresh clone
 * [X] Add `TASKS.md` to repo root
 

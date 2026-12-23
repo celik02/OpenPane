@@ -1,290 +1,364 @@
+/* ---------------------------------------------------------------------------
+ * rtos.cpp — OpenPane kernel: task table, scheduler, context switch, tick.
+ *
+ * Read in this order:
+ *   1. task_create()       — fills a TCB and plants the fake stack frame
+ *   2. scheduler_start()   — creates idle, sets priorities, issues SVC #0
+ *   3. SVC_Handler         — first launch into task 0
+ *   4. SysTick_Handler     — 1 ms tick: wake sleepers, request a switch
+ *   5. PendSV_Handler      — the context switch itself
+ *   6. pendsv_switch()     — the C half of PendSV: save, check, pick
+ *
+ * docs/phase1-rtos.md walks through all of this with diagrams.
+ * ------------------------------------------------------------------------- */
+
 #include "rtos.hpp"
-#include "sync.hpp"
+#include "critical.hpp"
+#include "task_frame.hpp"
 #include "stm32f4xx.h"
-#include <cstdio>
-#include <stdint.h>
+#include <stdio.h>
 
-Mutex uart_mutex;
+/* ---- Kernel state --------------------------------------------------------*/
 
+static TCB      tasks[MAX_TASKS];
+static uint8_t  num_tasks          = 0;
+static uint8_t  idle_index         = 0;
+static uint8_t  current_task_index = 0;
 
-TCB tasks[MAX_TASKS] = {
-    { (volatile uint32_t *)T1_STACK_START,   uart_task,   TaskState::READY, 0,   "uart",   (uint32_t *)(T1_STACK_START   - SIZEOF_STACK), SIZEOF_STACK, 0 },
-    { (volatile uint32_t *)T2_STACK_START,   led200_task, TaskState::READY, 1,   "led200", (uint32_t *)(T2_STACK_START   - SIZEOF_STACK), SIZEOF_STACK, 1 },
-    { (volatile uint32_t *)T3_STACK_START,   led500_task, TaskState::READY, 2,   "led500", (uint32_t *)(T3_STACK_START   - SIZEOF_STACK), SIZEOF_STACK, 2 },
-    { (volatile uint32_t *)T4_STACK_START,   dummy_task,  TaskState::READY, 3,   "dummy",  (uint32_t *)(T4_STACK_START   - SIZEOF_STACK), SIZEOF_STACK, 3 },
-    { (volatile uint32_t *)IDLE_STACK_START, idle_task,   TaskState::READY, 255, "idle",   (uint32_t *)(IDLE_STACK_START - SIZEOF_STACK), SIZEOF_STACK, 4 },
-};
+static volatile uint32_t global_ms_tick = 0;
+static volatile uint32_t idle_count     = 0;
 
-uint8_t current_task_index=0; // index of currently running task in task_handles and psp_of_tasks
+alignas(8) static uint32_t idle_stack[IDLE_STACK_WORDS];
 
-/* Enable UsageFault, BusFault, and MemManage fault handlers individually.
- * By default these are all demoted to HardFault, which makes debugging harder —
- * you lose the specific fault type and the dedicated status registers.
- * Setting SHCSR bits promotes them so each fires its own handler with its own
- * status register (CFSR, BFSR, MMFSR), making faults much easier to diagnose. */
-void enable_processor_faults(void)
+/* Where a task lands if its function returns. Tasks are supposed to loop
+ * forever; returning is a bug, so make it loud instead of jumping into
+ * garbage (which is what happened with LR = 0xFFFFFFFD in the old frame). */
+static void task_exit_trap(void)
 {
-    SCB->SHCSR |= SCB_SHCSR_USGFAULTENA_Msk   /* UsageFault: div-by-zero, unaligned access, etc. */
-               |  SCB_SHCSR_BUSFAULTENA_Msk    /* BusFault:   invalid memory access               */
-               |  SCB_SHCSR_MEMFAULTENA_Msk;   /* MemManage:  MPU violations                      */
-
-    /* PendSV must be the lowest priority interrupt so it never preempts another
-     * handler mid-execution. SHP[10] maps to PendSV in the SHPR3 register. */
-    NVIC_SetPriority(PendSV_IRQn, 0xFF);
+    kernel_panic("task returned", tasks[current_task_index].name);
 }
 
-/* __attribute__((naked)) suppresses the compiler-generated function prologue and epilogue
- * (no automatic push/pop of registers, no stack frame setup). This is required here because
- * we are manually setting MSP — if the compiler emitted a prologue that touched the stack
- * before our MSR instruction ran, the stack pointer would be corrupted. The trade-off is
- * that we must handle the return ourselves, which is why BX LR is written explicitly. */
-__attribute__((naked)) void init_scheduler_stack(uint32_t sched_top_of_stack)
+static void idle_task(void *)
 {
-    __asm volatile (
-        "MSR MSP, %[stack_top]\n"
-        "BX LR\n"
-        :
-        : [stack_top] "r" (sched_top_of_stack)
-        :
-    );
-}
-
-
-extern "C" __attribute__((naked)) void PendSV_Handler(void)
-{
-    __asm volatile (
-        "PUSH {LR}\n"              /* save EXC_RETURN — tells CPU how to return from exception */
-
-        /* Save current task */
-        "MRS R0, PSP\n"            /* R0 = current task's stack pointer */
-        "STMDB R0!, {R4-R11}\n"   /* push R4-R11 onto current task's stack; R0 updated */
-        "BL save_psp_value\n"      /* save updated PSP (R0) into tasks[current].stack_pointer */
-
-        /* Switch to next task */
-        "BL update_next_task\n"    /* advance current_task_index */
-
-        /* Restore next task */
-        "BL get_psp_value\n"       /* R0 = tasks[next].stack_pointer */
-        "LDMIA R0!, {R4-R11}\n"   /* pop R4-R11 from next task's stack; R0 updated */
-        "MSR PSP, R0\n"            /* set PSP to next task's stack pointer */
-
-        "POP {LR}\n"               /* restore EXC_RETURN */
-        "BX LR\n"                  /* exception return — CPU pops hardware frame, jumps to next task's PC */
-    );
-}
-
-/* Context switching works by saving/restoring a task's stack frame. When PendSV switches
- * to a task, it expects to find a valid Cortex-M4 exception frame on that task's stack.
- * Tasks that have never run have no such frame, so we plant a fake one here.
- * This makes a brand-new task indistinguishable from a task that was previously interrupted,
- * allowing the scheduler to treat all tasks uniformly from the very first switch. */
-void init_tasks_stack(void){
-    for (uint8_t i = 0; i < MAX_TASKS; ++i) {
-        uint32_t *pPSP = (uint32_t *)tasks[i].stack_pointer;
-        /* Hardware exception frame — CPU pops these automatically on exception return */
-        *(--pPSP) = 0x01000000;                    /* xPSR: Thumb bit must be set */
-        *(--pPSP) = (uint32_t)tasks[i].task_func;  /* PC: task entry point */
-        *(--pPSP) = 0xFFFFFFFD;                    /* LR: return to Thread mode, use PSP */
-        *(--pPSP) = 0;                             /* R12 */
-        *(--pPSP) = 0;                             /* R3 */
-        *(--pPSP) = 0;                             /* R2 */
-        *(--pPSP) = 0;                             /* R1 */
-        *(--pPSP) = 0;                             /* R0 */
-        /* Software frame — PendSV saves/restores these manually */
-        for (int j = 0; j < 8; ++j)
-            *(--pPSP) = 0;                         /* R11–R4 */
-        tasks[i].stack_pointer = (volatile uint32_t *)pPSP;
-    }
-}
-
-extern "C" void save_psp_value(uint32_t current_psp_value){
-    tasks[current_task_index].stack_pointer = (volatile uint32_t *)current_psp_value;
-}
-
-extern "C" uint32_t get_psp_value(){
-    return (uint32_t)tasks[current_task_index].stack_pointer;
-}
-
-/* Walk the real tasks (0..MAX_TASKS-2) in round-robin order starting after the
- * current task. Pick the first one whose state is READY.
- * If every real task is BLOCKED, fall through to the idle task (MAX_TASKS-1).
- * Idle is never BLOCKED — it always runs when nothing else can. */
-extern "C" void update_next_task(void) {
-    uint8_t real_tasks = MAX_TASKS - 1;  /* idle is the last slot, not part of rotation */
-
-    for (uint8_t i = 1; i <= real_tasks; i++) {
-        uint8_t candidate = (current_task_index + i) % real_tasks;
-        if (tasks[candidate].state == TaskState::READY) {
-            current_task_index = candidate;
-            return;
-        }
-    }
-
-    current_task_index = MAX_TASKS - 1;  /* all real tasks blocked — run idle */
-}
-
-/* Issue SVC #0 to hand control to SVC_Handler, which performs the first task launch.
- * This function never returns — once SVC_Handler does its exception return it jumps
- * directly into task 0's entry point. */
-void scheduler_start(void)
-{
-    __asm volatile ("SVC #0");
-}
-
-/* SVC_Handler — fires immediately when scheduler_start() issues SVC #0.
- *
- * Goal: jump into task 0 as if PendSV had just restored it from a prior run.
- * We are in Handler mode here, so BX LR is a real exception return that makes
- * the hardware pop a stack frame — exactly what we need to bootstrap the first task.
- *
- * Step-by-step:
- *   1. get_psp_value() returns tasks[0].stack_pointer, which points to the TOP of
- *      task 0's fake software frame (the R11 slot planted by init_tasks_stack).
- *   2. LDMIA pops R4–R11 from that software frame, advancing R0 past them so it
- *      now points to the start of the fake hardware frame (the R0 slot).
- *   3. MSR PSP, R0 — sets PSP to that address. When we do the exception return
- *      the CPU will pop {R0-R3,R12,LR,PC,xPSR} from here, landing in uart_task().
- *   4. CONTROL |= 2 — tells the CPU to use PSP in Thread mode from now on.
- *      All tasks will run on their own PSP stacks; only handlers use MSP.
- *   5. MVN LR, #2 — sets LR to 0xFFFFFFFD (bitwise NOT of 2).
- *      This is the EXC_RETURN magic value meaning:
- *        "return to Thread mode and use PSP as the stack pointer".
- *      We cannot keep the original LR value because the SVC was called from
- *      Thread/MSP mode, so the CPU put 0xFFFFFFF9 in LR (return to Thread/MSP).
- *      We override it to 0xFFFFFFFD so the hardware pops from PSP instead.
- *   6. BX LR — triggers the exception return. Hardware pops the fake frame from
- *      PSP, restoring R0-R3/R12/LR/PC/xPSR, and execution begins at uart_task(). */
-extern "C" __attribute__((naked)) void SVC_Handler(void)
-{
-    __asm volatile (
-        "BL  get_psp_value\n"       /* R0 = tasks[0].stack_pointer (top of SW frame) */
-        "LDMIA R0!, {R4-R11}\n"    /* pop software frame (R11..R4); R0 now → HW frame */
-        "MSR PSP, R0\n"             /* PSP now points at the fake hardware frame */
-
-        "MRS R0, CONTROL\n"
-        "ORR R0, R0, #2\n"          /* CONTROL.SPSEL = 1 → Thread mode uses PSP */
-        "MSR CONTROL, R0\n"
-        "ISB\n"                     /* barrier — CONTROL change must be visible before BX */
-
-        "MVN LR, #2\n"              /* LR = ~2 = 0xFFFFFFFD (EXC_RETURN: Thread + PSP) */
-        "BX  LR\n"                  /* exception return → CPU pops HW frame → uart_task() */
-    );
-}
-
-/* defined in the SysTick section below; declared here so task functions can read them */
-extern volatile uint32_t global_ms_tick;
-extern volatile uint32_t idle_count;
-
-void uart_task(void *)
-{
-    while (1)
-    {
-        uart_mutex.lock();
-        printf("tick=%lu  idle_hits=%lu\n", global_ms_tick, idle_count);
-        uart_mutex.unlock();
-        systick_delay_ms(1000);
-    }
-}
-
-void led200_task(void *)
-{
-    /* Configure PA5 (LD2) as output */
-    RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN;
-    GPIOA->MODER &= ~(3U << (5 * 2));
-    GPIOA->MODER |=  (1U << (5 * 2));
-
-    while (1)
-    {
-        GPIOA->ODR ^= (1U << 5);
-        systick_delay_ms(200);
-    }
-}
-
-void led500_task(void *)
-{
-    while (1){
-        uart_mutex.lock();
-        printf("<l5, 5>\n");
-        uart_mutex.unlock();
-        systick_delay_ms(500);
-    }
-}
-
-void dummy_task(void *)
-{
-    while (1)
-    {
-        uart_mutex.lock();
-        printf("Hello from Dummy Task!\n");
-        uart_mutex.unlock();
-        systick_delay_ms(200);
-    }
-}
-volatile uint32_t global_ms_tick = 0;
-volatile uint32_t idle_count = 0;
-
-void idle_task(void *)
-{
-    while (1)
-    {
+    while (true) {
         idle_count++;
+        /* Wait For Interrupt: stop the core clock until the next interrupt
+         * (at worst the next SysTick). This is where the CPU "rests" when
+         * every other task is blocked. Later: enter Stop mode instead. */
         __WFI();
     }
 }
 
+/* ---- Task management -----------------------------------------------------*/
 
-/* ---- SysTick ---- */
+int task_create(const char *name, TaskFunc func, void *arg,
+                uint32_t *stack, uint32_t stack_words)
+{
+    /* Room for the 17-word initial frame plus a canary plus a bit of real
+     * work. Anything smaller is certainly a mistake. */
+    if (num_tasks >= MAX_TASKS || stack_words < 64)
+        return -1;
 
+    /* Fill the whole stack with a known pattern (for the high-water mark)
+     * and put the canary at the very bottom. */
+    for (uint32_t i = 0; i < stack_words; ++i)
+        stack[i] = STACK_FILL;
+    stack[0] = STACK_CANARY;
 
+    TCB &t        = tasks[num_tasks];
+    t.task_func   = func;
+    t.arg         = arg;
+    t.name        = name;
+    t.stack_base  = stack;
+    t.stack_words = stack_words;
+    t.has_deadline = false;
+    t.timed_out    = false;
+    t.wake_tick    = 0;
+    t.stack_pointer = task_stack_init(stack + stack_words,
+                                      reinterpret_cast<uint32_t>(func),
+                                      reinterpret_cast<uint32_t>(arg),
+                                      reinterpret_cast<uint32_t>(&task_exit_trap));
+    t.state = TaskState::READY;
 
+    return num_tasks++;
+}
+
+void scheduler_start(void)
+{
+    /* Idle goes last so application tasks keep the indices they were
+     * created with. */
+    idle_index = static_cast<uint8_t>(task_create("idle", idle_task, nullptr,
+                                                  idle_stack, IDLE_STACK_WORDS));
+
+    /* PendSV and SysTick both at the lowest priority:
+     *  - PendSV must never interrupt another handler mid-way; it should run
+     *    only once every other ISR has finished (tail-chaining).
+     *  - SysTick at the same level means the two never preempt each other,
+     *    so neither sees the other's half-updated state. */
+    NVIC_SetPriority(PendSV_IRQn,  KERNEL_LOWEST_PRIORITY);
+    NVIC_SetPriority(SysTick_IRQn, KERNEL_LOWEST_PRIORITY);
+    /* SVC is used once, from thread mode, before anything else is running. */
+    NVIC_SetPriority(SVCall_IRQn, 0);
+
+    /* SysTick is started inside the SVC handler (svc_first_task_sp), not
+     * here: a tick arriving between here and the SVC would pend PendSV while
+     * no task context exists yet, and PendSV would "save" registers through
+     * an uninitialised PSP. */
+
+    current_task_index = 0;
+    tasks[0].state     = TaskState::RUNNING;
+
+    /* SVC #0 → SVC_Handler, which "returns" into task 0. */
+    __asm volatile("SVC #0");
+
+    /* Unreachable: the SVC handler never comes back here. */
+    while (true) {}
+}
+
+void task_delay(uint32_t ms)
+{
+    if (ms == 0) {
+        task_yield();
+        return;
+    }
+    {
+        CriticalSection cs;
+        kernel_block_current(ms);
+    }
+    /* PendSV fires as soon as the CriticalSection is left and switches us
+     * out. Execution continues here after SysTick sets us READY again and
+     * the scheduler picks us. */
+    kernel_yield();
+}
+
+void task_yield(void) { kernel_yield(); }
+
+uint32_t kernel_ticks(void) { return global_ms_tick; }
+
+/* ---- Introspection -------------------------------------------------------*/
+
+uint8_t     task_count(void)              { return num_tasks; }
+const char *task_name(uint8_t i)          { return i < num_tasks ? tasks[i].name : "?"; }
+TaskState   task_state(uint8_t i)         { return i < num_tasks ? tasks[i].state : TaskState::UNUSED; }
+uint32_t    kernel_idle_count(void)       { return idle_count; }
+
+uint32_t task_stack_unused_words(uint8_t i)
+{
+    if (i >= num_tasks)
+        return 0;
+    /* Walk up from just above the canary until the fill pattern stops. */
+    uint32_t n = 0;
+    for (uint32_t w = 1; w < tasks[i].stack_words && tasks[i].stack_base[w] == STACK_FILL; ++w)
+        ++n;
+    return n;
+}
+
+/* ---- Kernel internals (sync.cpp) -----------------------------------------*/
+
+uint8_t kernel_current(void) { return current_task_index; }
+
+void kernel_block_current(uint32_t timeout_ms)
+{
+    TCB &t       = tasks[current_task_index];
+    t.timed_out  = false;
+    t.has_deadline = (timeout_ms != WAIT_FOREVER);
+    if (t.has_deadline)
+        t.wake_tick = global_ms_tick + timeout_ms;
+    t.state = TaskState::BLOCKED;
+}
+
+void kernel_wake(uint8_t index)
+{
+    TCB &t = tasks[index];
+    t.has_deadline = false;
+    t.timed_out    = false;   /* woken by a real event, not by the clock */
+    if (t.state == TaskState::BLOCKED)
+        t.state = TaskState::READY;
+}
+
+bool kernel_current_timed_out(void) { return tasks[current_task_index].timed_out; }
+
+void kernel_yield(void)
+{
+    /* Setting PENDSVSET asks the NVIC to run PendSV as soon as nothing of
+     * higher priority is active (and BASEPRI allows it). The DSB makes sure
+     * all earlier writes — e.g. our state = BLOCKED — are complete first; the
+     * ISB makes the pend take effect before the next instruction. */
+    SCB->ICSR = SCB_ICSR_PENDSVSET_Msk;
+    __DSB();
+    __ISB();
+}
+
+/* ---- Context switch: C half ----------------------------------------------
+ * Called from PendSV_Handler with the outgoing task's stack pointer (after
+ * its software frame was pushed). Returns the incoming task's stack pointer.
+ * Runs in Handler mode on the MSP. */
+extern "C" uint32_t pendsv_switch(uint32_t old_sp)
+{
+    CriticalSection cs;   /* kernel-aware ISRs may change task states */
+
+    TCB &out = tasks[current_task_index];
+    out.stack_pointer = reinterpret_cast<volatile uint32_t *>(old_sp);
+
+    /* Cheap overflow detection: if the lowest stack word is no longer the
+     * canary, the task wrote past the end of its stack. Whatever is below it
+     * in RAM (another task's stack, globals) is probably corrupted already,
+     * so stop right here with a useful message. */
+    if (out.stack_base[0] != STACK_CANARY)
+        kernel_panic("stack overflow", out.name);
+
+    if (out.state == TaskState::RUNNING)
+        out.state = TaskState::READY;
+
+    TaskState states[MAX_TASKS];
+    for (uint8_t i = 0; i < num_tasks; ++i)
+        states[i] = tasks[i].state;
+
+    current_task_index = pick_next_task(states, num_tasks, current_task_index, idle_index);
+    tasks[current_task_index].state = TaskState::RUNNING;
+
+    return reinterpret_cast<uint32_t>(tasks[current_task_index].stack_pointer);
+}
+
+/* ---- Context switch: assembly half ---------------------------------------
+ *
+ * On entry the CPU has already pushed R0-R3, R12, LR, PC, xPSR (and, if the
+ * task used the FPU, S0-S15 + FPSCR) onto the task's PSP, and LR holds
+ * EXC_RETURN for *this* task.
+ *
+ *   1. R0 = PSP
+ *   2. If EXC_RETURN bit 4 is 0, the task has live FPU state: push S16-S31
+ *      (the callee-saved FP registers the hardware did not save).
+ *   3. Push R4-R11 and EXC_RETURN (LR) onto the task stack.
+ *   4. Call pendsv_switch(R0) → R0 = next task's stack pointer.
+ *   5. Pop R4-R11 and that task's EXC_RETURN into LR.
+ *   6. If its EXC_RETURN says FPU frame, pop S16-S31.
+ *   7. PSP = R0; BX LR → CPU pops the hardware frame and resumes the task.
+ *
+ * The PUSH {R0, R1} / POP pair around the call only exists to keep MSP
+ * 8-byte aligned for the C function (AAPCS); the values are not used.
+ *
+ * `naked`: no compiler prologue/epilogue — we manage every register.
+ */
+extern "C" __attribute__((naked)) void PendSV_Handler(void)
+{
+    __asm volatile(
+        "MRS     R0, PSP              \n"
+        "TST     LR, #0x10            \n"  /* bit4 == 0 → extended (FPU) frame */
+        "IT      EQ                   \n"
+        "VSTMDBEQ R0!, {S16-S31}      \n"
+        "STMDB   R0!, {R4-R11, LR}    \n"
+
+        "PUSH    {R0, R1}             \n"  /* alignment padding for the call */
+        "BL      pendsv_switch        \n"  /* R0 = new task stack pointer    */
+        "ADD     SP, SP, #8           \n"  /* drop padding (R0 is the result) */
+
+        "LDMIA   R0!, {R4-R11, LR}    \n"
+        "TST     LR, #0x10            \n"
+        "IT      EQ                   \n"
+        "VLDMIAEQ R0!, {S16-S31}      \n"
+        "MSR     PSP, R0              \n"
+        "BX      LR                   \n");
+}
+
+/* ---- First task launch ---------------------------------------------------
+ *
+ * scheduler_start() runs in Thread mode on the MSP. We want to end up in
+ * task 0, in Thread mode, on task 0's PSP, as if PendSV had just restored
+ * it. The cleanest way to get there is an exception return — so we raise
+ * an exception (SVC #0) just to be able to return from it:
+ *
+ *   1. Start SysTick; R0 = tasks[0].stack_pointer (top of its fake
+ *      software frame)
+ *   2. Pop R4-R11 and EXC_RETURN (0xFFFFFFFD from the fake frame) → LR
+ *   3. PSP = R0 (now pointing at the fake hardware frame)
+ *   4. Reset MSP to the top of RAM (value at vector table [0]): main()'s
+ *      stack is never needed again, so give it back to the handlers.
+ *   5. BX LR with 0xFFFFFFFD → "return to Thread mode using PSP"; the CPU
+ *      pops R0..xPSR from task 0's stack and jumps to its entry function.
+ *      Returning with this EXC_RETURN also sets CONTROL.SPSEL = 1, so no
+ *      explicit MSR CONTROL is needed.
+ */
+extern "C" uint32_t svc_first_task_sp(void)
+{
+    /* SysTick_Config: LOAD = ticks-1, VAL = 0, CLKSOURCE = core clock,
+     * TICKINT = 1, ENABLE = 1 (and priority = lowest). We are inside the SVC
+     * handler at priority 0, so the first tick cannot be taken until task 0
+     * is running. */
+    SysTick_Config(SystemCoreClock / TICK_HZ);
+
+    return reinterpret_cast<uint32_t>(tasks[current_task_index].stack_pointer);
+}
+
+extern "C" __attribute__((naked)) void SVC_Handler(void)
+{
+    __asm volatile(
+        "BL      svc_first_task_sp    \n"
+        "LDMIA   R0!, {R4-R11, LR}    \n"
+        "MSR     PSP, R0              \n"
+
+        "LDR     R0, =0xE000ED08      \n"  /* SCB->VTOR                     */
+        "LDR     R0, [R0]             \n"  /* vector table address          */
+        "LDR     R0, [R0]             \n"  /* [0] = initial MSP (_estack)   */
+        "MSR     MSP, R0              \n"
+        "ISB                          \n"
+
+        "BX      LR                   \n"
+        ".ltorg                       \n");  /* literal pool for the LDR = above */
+}
+
+/* ---- System tick ----------------------------------------------------------
+ * Runs every 1 ms at the lowest priority.
+ *  1. advance the tick counter
+ *  2. wake every BLOCKED task whose deadline has passed (sleepers and timed
+ *     waits); mark it timed_out so a Semaphore::wait() knows why it woke
+ *  3. pend PendSV → time-slice: even a task that never blocks gets switched
+ *     out after at most one tick, so nobody can hog the CPU
+ */
 extern "C" void SysTick_Handler(void)
 {
-    global_ms_tick++;
+    uint32_t now = ++global_ms_tick;
 
-    /* Wake any task whose delay has expired. We only check real tasks (not idle)
-     * because idle is never put to sleep — it runs whenever nothing else can. */
-    for (uint8_t i = 0; i < MAX_TASKS - 1; i++) {
-        if (tasks[i].state == TaskState::BLOCKED && global_ms_tick >= tasks[i].wake_tick) {
-            tasks[i].state = TaskState::READY;
+    for (uint8_t i = 0; i < num_tasks; ++i) {
+        /* Per-task critical section: an ISR above us (e.g. DMA done) could
+         * hand a semaphore to this very task between our check and our
+         * write. Without the guard we would then wrongly flag timed_out. */
+        CriticalSection cs;
+        TCB &t = tasks[i];
+        if (t.state == TaskState::BLOCKED && t.has_deadline && tick_reached(now, t.wake_tick)) {
+            t.has_deadline = false;
+            t.timed_out    = true;
+            t.state        = TaskState::READY;
         }
     }
 
-    SCB->ICSR |= SCB_ICSR_PENDSVSET_Msk;  /* request context switch every tick */
+    SCB->ICSR = SCB_ICSR_PENDSVSET_Msk;
 }
 
-/*
- * SysTick_Config sets LOAD = (ticks - 1), clears VAL, enables the counter
- * and its interrupt using the processor clock.
- * SystemCoreClock / 1000 ticks at 16 MHz HSI = 16000 ticks → fires every 1 ms.
- * every tick is 1/16M seconds
- */
-void systick_init(void)
+/* ---- Panic ---------------------------------------------------------------*/
+
+extern "C" int __io_putchar(int ch);
+
+static void panic_puts(const char *s)
 {
-    SysTick_Config(SystemCoreClock / 1000);
+    while (*s)
+        __io_putchar(*s++);
 }
 
-uint32_t systick_get_ms(void)
+void kernel_panic(const char *what, const char *detail)
 {
-    return global_ms_tick;
-}
+    __disable_irq();   /* nothing else may run — state is not trustworthy */
+    panic_puts("\r\n*** KERNEL PANIC: ");
+    panic_puts(what);
+    panic_puts(" (");
+    panic_puts(detail ? detail : "-");
+    panic_puts(") ***\r\n");
 
-/* Block the calling task for `ms` milliseconds.
- *
- * Instead of spinning (busy-wait), we mark this task BLOCKED and set its
- * wake_tick. Then we pend PendSV to yield the CPU immediately — the scheduler
- * will skip us and run whoever is READY next (or idle if nobody is).
- *
- * When SysTick_Handler sees global_ms_tick >= wake_tick it sets us back to
- * READY. The next PendSV will pick us up and resume right after the SCB write
- * below, which returns to the caller as if the delay had just finished. */
-void systick_delay_ms(uint32_t ms)
-{
-    tasks[current_task_index].wake_tick = global_ms_tick + ms;
-    tasks[current_task_index].state     = TaskState::BLOCKED;
-
-    /* Yield: pend PendSV so the scheduler switches away from us immediately.
-     * __DSB() ensures the state/wake_tick writes reach memory before the
-     * PendSV request is seen by the hardware. */
-    __DSB();
-    SCB->ICSR |= SCB_ICSR_PENDSVSET_Msk;
+    /* Blink LD2 fast so the failure is visible without a terminal. */
+    RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN;
+    GPIOA->MODER = (GPIOA->MODER & ~(3U << (5 * 2))) | (1U << (5 * 2));
+    while (true) {
+        GPIOA->ODR ^= (1U << 5);
+        for (volatile uint32_t d = 0; d < 400000; ++d) {}
+    }
 }

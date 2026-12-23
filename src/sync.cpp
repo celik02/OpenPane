@@ -1,119 +1,142 @@
+/* ---------------------------------------------------------------------------
+ * sync.cpp — Mutex and Semaphore implementation. See sync.hpp for the
+ * contract and docs/phase1-rtos.md for the reasoning.
+ * ------------------------------------------------------------------------- */
+
 #include "sync.hpp"
-#include "rtos.hpp"
+#include "critical.hpp"
 #include "stm32f4xx.h"
+
+/* ---- Atomic test-and-set with LDREX/STREX -------------------------------
+ *
+ * LDREX loads a word and tells the core's "exclusive monitor" to watch it.
+ * STREX stores only if nothing broke the reservation since the LDREX — an
+ * exception entry/exit clears it — and returns 0 on success, 1 on failure.
+ *
+ * So the pair gives us an atomic "if (*addr == 0) *addr = 1" without
+ * masking interrupts. If STREX fails, the value may still be 0 (we were
+ * merely interrupted), so we must retry rather than report "busy" —
+ * reporting busy there would make lock() block on a free mutex with nobody
+ * left to wake it.
+ */
+static bool atomic_try_set(volatile uint32_t *addr)
+{
+    while (true) {
+        if (__LDREXW(addr) != 0) {
+            __CLREX();          /* drop the reservation; we will not store */
+            return false;       /* genuinely held by someone else          */
+        }
+        if (__STREXW(1u, addr) == 0) {
+            /* Acquire barrier: nothing inside the critical region may be
+             * observed before the lock is taken. */
+            __DMB();
+            return true;
+        }
+        /* STREX failed: interrupted between LDREX and STREX — try again. */
+    }
+}
 
 /* ---- Mutex ---------------------------------------------------------------*/
 
-/* Cortex-M4 provides LDREX/STREX — Load/Store Exclusive — for lock-free
- * atomic operations without disabling interrupts.
- *
- * LDREX marks an address in the CPU's "exclusive monitor". Any interrupt or
- * other core access between LDREX and STREX causes STREX to fail (returns 1).
- * On success STREX returns 0 and the write went through atomically.
- * This retry loop is the standard ARM pattern for a compare-and-swap. */
-static bool atomic_try_set(volatile uint32_t *addr)
+bool Mutex::try_lock()
 {
-    if (__LDREXW(addr) != 0) {
-        __CLREX();   /* clear exclusive monitor — we're not going to STREX */
-        return false;
+    if (atomic_try_set(&locked_)) {
+        owner_ = kernel_current();
+        return true;
     }
-    /* __DMB after a successful STREX ensures that all memory writes before
-     * the lock acquisition are visible to other observers before any writes
-     * inside the critical section. */
-    if (__STREXW(1u, addr) != 0)
-        return false;  /* another writer (e.g. ISR) snuck in between */
-    __DMB();
-    return true;
+    return false;
 }
 
 void Mutex::lock()
 {
-    while (true) {
-        if (atomic_try_set(&locked_)) {
-            owner_ = current_task_index;
-            return;  /* lock acquired */
-        }
+    /* Fast path: uncontended — no critical section, no kernel involvement. */
+    if (try_lock())
+        return;
 
-        /* Lock is held by another task.
-         * Add ourselves to the wait queue if there is room, then sleep.
-         * When unlock() wakes us we loop back and try again — the lock may
-         * have been grabbed by a higher-priority waiter before we ran. */
-        if (waiter_count_ < MAX_WAITERS)
-            waiters_[waiter_count_++] = current_task_index;
-
-        tasks[current_task_index].state = TaskState::BLOCKED;
-        __DSB();  /* ensure state write reaches memory before PendSV fires */
-        SCB->ICSR |= SCB_ICSR_PENDSVSET_Msk;  /* yield — switch away now */
-        /* execution resumes here after unlock() sets us back to READY */
+    {
+        CriticalSection cs;
+        /* Re-check: the holder may have unlocked between the fast path and
+         * here. Inside the critical section nothing can change under us, so
+         * if it is still held, the holder is guaranteed to see us in the
+         * queue when it unlocks. */
+        if (try_lock())
+            return;
+        waiters_.push(kernel_current());
+        kernel_block_current(WAIT_FOREVER);
     }
+    kernel_yield();
+
+    /* We are running again, which means unlock() handed us the mutex:
+     * locked_ is still 1 and owner_ was set to us. Nothing left to do. */
 }
 
 void Mutex::unlock()
 {
-    /* __DMB before clearing the lock ensures all writes inside the critical
-     * section are visible to the next task before it acquires the lock. */
-    __DMB();
-    owner_  = 0xFF;
-    locked_ = 0;
+    CriticalSection cs;
 
-    /* Wake all queued waiters so the scheduler can pick the best one.
-     * They will race to re-acquire the lock on their next run; only one
-     * will succeed (atomic_try_set), the rest will re-block. */
-    for (uint8_t i = 0; i < waiter_count_; i++)
-        tasks[waiters_[i]].state = TaskState::READY;
-    waiter_count_ = 0;
+    if (owner_ != kernel_current())
+        return;   /* not ours — ignore (a real system would assert here) */
+
+    /* Release barrier: everything written while holding the lock must be
+     * visible before the next owner can see the lock as theirs. */
+    __DMB();
+
+    uint8_t next = waiters_.pop();
+    if (next != WaitQueue<MAX_TASKS>::NONE) {
+        /* Direct hand-off: ownership moves to the longest waiter without the
+         * lock ever becoming free, so a third task cannot sneak in and steal
+         * it (which could starve the waiter forever). */
+        owner_ = next;
+        kernel_wake(next);
+    } else {
+        owner_  = NO_OWNER;
+        locked_ = 0;
+    }
 }
 
 /* ---- Semaphore -----------------------------------------------------------*/
 
-void Semaphore::wait()
+bool Semaphore::wait(uint32_t timeout_ms)
 {
-    while (true) {
-        /* Atomically read count and decrement it if > 0.
-         * LDREX/STREX loop handles the case where an ISR (e.g. SysTick) or
-         * another task calls signal() between our read and our write. */
-        int32_t val;
-        do {
-            val = static_cast<int32_t>(__LDREXW(reinterpret_cast<volatile uint32_t *>(&count_)));
-            if (val <= 0) {
-                __CLREX();
-                break;   /* count is 0 — must block */
-            }
-        } while (__STREXW(static_cast<uint32_t>(val - 1),
-                          reinterpret_cast<volatile uint32_t *>(&count_)) != 0);
-
-        if (val > 0) {
-            __DMB();
-            return;  /* decremented successfully — resource acquired */
+    uint8_t me = kernel_current();
+    {
+        CriticalSection cs;
+        if (count_ > 0) {
+            count_ = count_ - 1;
+            return true;
         }
-
-        /* Count was 0 — block until signal() increments it. */
-        if (waiter_count_ < MAX_WAITERS)
-            waiters_[waiter_count_++] = current_task_index;
-
-        tasks[current_task_index].state = TaskState::BLOCKED;
-        __DSB();
-        SCB->ICSR |= SCB_ICSR_PENDSVSET_Msk;
-        /* resume here after signal() — loop and try to decrement again */
+        if (timeout_ms == 0)
+            return false;             /* polling mode: do not block */
+        waiters_.push(me);
+        kernel_block_current(timeout_ms);
     }
+    kernel_yield();
+
+    /* Woken up — either by signal() (which handed us a unit and cleared
+     * timed_out) or by SysTick when the deadline passed. */
+    CriticalSection cs;
+    if (kernel_current_timed_out()) {
+        /* Timed out and nobody handed us a unit: leave the queue so a later
+         * signal() does not try to give its unit to a task that stopped
+         * waiting. */
+        waiters_.remove(me);
+        return false;
+    }
+    return true;
 }
 
 void Semaphore::signal()
 {
-    /* Atomically increment count. */
-    uint32_t val;
-    do {
-        val = __LDREXW(reinterpret_cast<volatile uint32_t *>(&count_));
-    } while (__STREXW(val + 1, reinterpret_cast<volatile uint32_t *>(&count_)) != 0);
-    __DMB();
+    CriticalSection cs;   /* also makes this safe from kernel-aware ISRs */
 
-    /* Wake the oldest waiter (index 0).  It will try to decrement count on
-     * its next run; if it fails (another task raced ahead) it blocks again. */
-    if (waiter_count_ > 0) {
-        tasks[waiters_[0]].state = TaskState::READY;
-        /* shift remaining waiters down */
-        for (uint8_t i = 1; i < waiter_count_; i++)
-            waiters_[i - 1] = waiters_[i];
-        waiter_count_--;
+    uint8_t next = waiters_.pop();
+    if (next != WaitQueue<MAX_TASKS>::NONE) {
+        /* Give the unit straight to the waiter; count_ stays unchanged. */
+        kernel_wake(next);
+    } else if (count_ < max_) {
+        count_ = count_ + 1;
     }
+    /* We do not force an immediate context switch: the woken task runs on
+     * its next round-robin turn (≤ 1 tick away). With priorities, this is
+     * where you would pend PendSV if the woken task outranks the current. */
 }
