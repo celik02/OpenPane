@@ -226,30 +226,30 @@
 
 ### Layer 1 — Sensor Driver
 
-* [ ] Choose sensor (DHT22, BME280, or internal ADC temp sensor)
-* [ ] Configure ADC1 or SPI/I2C peripheral for chosen sensor
-* [ ] Implement `sensor_read() -> SensorData`
+* [X] Choose sensor (DHT22, BME280, or internal ADC temp sensor) — BME280, internal ADC as automatic fallback
+* [X] Configure ADC1 or SPI/I2C peripheral for chosen sensor
+* [X] Implement `sensor_read() -> SensorData`
 * [ ] **Validate:** Raw sensor values printed over UART; verified against reference
 
 ### Layer 2 — MQTT Client via AT Commands
 
-* [ ] Implement `mqtt_connect(broker_ip, port) -> bool` using `AT+MQTTUSERCFG` and `AT+MQTTCONN`
-* [ ] Implement `mqtt_publish(topic, payload) -> bool` using `AT+MQTTPUB`
-* [ ] Implement `mqtt_task` — reads sensor every N seconds, formats JSON payload, publishes
+* [X] Implement `mqtt_connect(broker_ip, port) -> bool` using `AT+MQTTUSERCFG` and `AT+MQTTCONN`
+* [X] Implement `mqtt_publish(topic, payload) -> bool` using `AT+MQTTPUB`
+* [X] Implement `mqtt_task` — reads sensor every N seconds, formats JSON payload, publishes
 * [ ] **Validate:** `mosquitto_sub -h localhost -t sensors/#` on PC shows arriving messages
 
 ### Layer 3 — Desktop Backend
 
-* [ ] Install and run Mosquitto broker locally
-* [ ] Write Python subscriber using `paho-mqtt` to receive and print messages
-* [ ] (Optional) Set up InfluxDB + Grafana or Node-RED for live dashboard
+* [X] Install and run Mosquitto broker locally
+* [X] Write Python subscriber using `paho-mqtt` to receive and print messages
+* [X] (Optional) Set up InfluxDB + Grafana or Node-RED for live dashboard — tools/backend/dashboard.py (matplotlib) instead
 * [ ] **Validate:** Live sensor data visible on dashboard
 
 ### Layer 4 — Robustness
 
-* [ ] Handle MQTT disconnect and reconnect
-* [ ] Check `wifi_is_connected()` before publish; wait if not connected
-* [ ] Implement watchdog — reset WiFi module if no publish in 60s
+* [X] Handle MQTT disconnect and reconnect
+* [X] Check `wifi_is_connected()` before publish; wait if not connected
+* [X] Implement watchdog — reset WiFi module if no publish in 60s
 * [ ] **Validate:** Disconnect/reconnect cycle works without reboot; other tasks unaffected
 
 ### Phase 5 Debugging Checklist

@@ -18,4 +18,9 @@
 #define OWM_API_KEY   "your-openweathermap-key"
 #define WEATHER_CITY  "London,GB"
 
+/* Phase 5 — MQTT broker on your LAN (see tools/backend/README.md) */
+#define MQTT_HOST     "192.168.1.10"
+#define MQTT_PORT     1883
+#define DEVICE_ID     "dev1"
+
 #endif /* SECRETS_H */

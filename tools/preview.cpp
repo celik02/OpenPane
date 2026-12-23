@@ -32,6 +32,7 @@ static void draw(Canvas &c, const char *screen)
                      1734876000, 3600};
         snprintf(m.status, sizeof m.status, "WiFi 192.168.1.42");
         snprintf(m.updated, sizeof m.updated, "updated 15:00");
+        snprintf(m.indoor, sizeof m.indoor, "22.4 C   41.2 %%   1006 hPa");
         return m;
     }();
     static WeatherScreenModel offline = [] {

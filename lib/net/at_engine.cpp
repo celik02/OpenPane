@@ -57,6 +57,9 @@ AtLine at_classify(const char *line)
     if (strcmp(line, "WIFI GOT IP") == 0)     return AtLine::WIFI_GOT_IP;
     if (strcmp(line, "WIFI DISCONNECT") == 0) return AtLine::WIFI_DISCONNECT;
     if (starts_with(line, "+IPD,"))           return AtLine::IPD;
+    if (starts_with(line, "+MQTTSUBRECV:") || starts_with(line, "+MQTTDISCONNECTED:") ||
+        starts_with(line, "+MQTTCONNECTED:"))
+        return AtLine::MQTT;
     /* "CLOSED" (single connection) or "0,CLOSED" (multi connection) */
     const char *closed = strstr(line, "CLOSED");
     if (closed && strcmp(closed, "CLOSED") == 0 && (closed == line || closed[-1] == ','))
@@ -74,7 +77,7 @@ bool at_is_urc(AtLine k)
 {
     return k == AtLine::WIFI_CONNECTED || k == AtLine::WIFI_GOT_IP ||
            k == AtLine::WIFI_DISCONNECT || k == AtLine::CLOSED ||
-           k == AtLine::IPD || k == AtLine::READY;
+           k == AtLine::IPD || k == AtLine::READY || k == AtLine::MQTT;
 }
 
 const char *at_status_name(AtStatus s)
@@ -207,7 +210,7 @@ AtStatus AtEngine::command(const char *cmd, uint32_t timeout_ms,
     }
 }
 
-AtStatus AtEngine::wait_for(const char *text, uint32_t timeout_ms)
+AtStatus AtEngine::wait_for(const char *text, uint32_t timeout_ms, char *line_out, size_t line_cap)
 {
     reader_.reset();
     uint32_t deadline = t_.now_ms() + timeout_ms;
@@ -217,6 +220,10 @@ AtStatus AtEngine::wait_for(const char *text, uint32_t timeout_ms)
             return AtStatus::TIMEOUT;
         if (ev == LineReader::Event::LINE) {
             bool hit = strstr(reader_.line(), text) != nullptr;
+            if (hit && line_out && line_cap) {
+                strncpy(line_out, reader_.line(), line_cap - 1);
+                line_out[line_cap - 1] = '\0';
+            }
             if (!hit) {
                 AtLine kind = at_classify(reader_.line());
                 if (at_is_urc(kind))

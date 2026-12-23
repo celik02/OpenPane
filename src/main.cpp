@@ -1,5 +1,5 @@
 /* ---------------------------------------------------------------------------
- * main.cpp — Phase 4 application: weather on the e-paper display.
+ * main.cpp — Phase 5 application: weather display + sensor telemetry over MQTT.
  *
  *   status    every 1 s: tick count, idle wake-ups, WiFi state, free stack
  *   blink     LD2: fast blink (100 ms) = no WiFi, slow (1 s) = connected
@@ -7,11 +7,13 @@
  *   net       owns USART1 + the ESP8266 (src/net/net_task.cpp)
  *   app       waits for new content, refreshes the panel only on change
  *             (src/app/weather_app.cpp)
+ *   sensor    owns I2C1: BME280 (or the MCU's internal sensor) every 5 s
  *
  * Data flow:  net_task ─HTTP/JSON─► ContentModel ─sem─► app_task ─► display
+ *             sensor_task ─► SensorData ─► net_task ─MQTT─► broker ─► PC dashboard
  *
- * Phase 4 validation gate: current weather visible on the display and
- * refreshed automatically every WEATHER_REFRESH_MS (10 min) when it changes.
+ * Phase 5 validation gate: sensor readings visible in real time on the PC
+ * (tools/backend/subscriber.py), with the STM32 as the data source.
  * ------------------------------------------------------------------------- */
 
 #include "stm32f4xx.h"
@@ -23,20 +25,21 @@
 #include "display/display.hpp"
 #include "net/wifi.hpp"
 #include "drivers/usart1.hpp"
+#include "sensor/sensor.hpp"
 #include <stdio.h>
 
 void enable_processor_faults(void);   /* fault_handlers.cpp */
 
 static void status_task(void *)
 {
-    char line[200];
+    char line[256];
     while (true) {
         /* Build the whole line first, then print it with ONE log_printf so no
          * other task's output can land in the middle of it. */
         WifiStatus w = wifi_status();
-        int len = snprintf(line, sizeof line, "[status] tick=%lu idle=%lu wifi=%s rxdrop=%lu free:",
+        int len = snprintf(line, sizeof line, "[status] tick=%lu idle=%lu wifi=%s mqtt=%s rxdrop=%lu free:",
                            kernel_ticks(), kernel_idle_count(), wifi_state_name(w.state),
-                           usart1_rx_dropped());
+                           mqtt_is_up() ? "up" : "down", usart1_rx_dropped());
         for (uint8_t i = 0; i < task_count() && len < (int)sizeof line; ++i)
             len += snprintf(line + len, sizeof line - len, " %s=%luB",
                             task_name(i), task_stack_unused_words(i) * 4);
@@ -66,6 +69,7 @@ alignas(8) static uint32_t blink_stack[128];
 alignas(8) static uint32_t display_stack[768];   /* scene drawing + snprintf */
 alignas(8) static uint32_t app_stack[512];
 alignas(8) static uint32_t net_stack[1536];      /* AT lines, HTTP request, snprintf */
+alignas(8) static uint32_t sensor_stack[384];
 
 #define STACK(arr) arr, (sizeof(arr) / sizeof(arr[0]))
 
@@ -82,6 +86,7 @@ int main(void)
     task_create("display",  display_task,  nullptr, STACK(display_stack));
     task_create("app",      app_task,      nullptr, STACK(app_stack));
     task_create("net",      net_task,      nullptr, STACK(net_stack));
+    task_create("sensor",   sensor_task,   nullptr, STACK(sensor_stack));
 
     scheduler_start();   /* never returns */
 }

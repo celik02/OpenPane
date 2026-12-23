@@ -12,6 +12,7 @@
 #include "app/content.hpp"
 #include "display/display.hpp"
 #include "net/wifi.hpp"
+#include "sensor/sensor.hpp"
 #include "ui/weather_screen.hpp"
 #include "logger.hpp"
 #include "rtos.hpp"
@@ -29,7 +30,8 @@ public:
         if (c.last_error[0])
             snprintf(model_.status, sizeof model_.status, "! %s", c.last_error);
         else if (w.state == WifiState::CONNECTED)
-            snprintf(model_.status, sizeof model_.status, "WiFi %s", w.ip);
+            snprintf(model_.status, sizeof model_.status, "WiFi %s  MQTT %s", w.ip,
+                     mqtt_is_up() ? "up" : "down");
         else
             snprintf(model_.status, sizeof model_.status, "WiFi %s", wifi_state_name(w.state));
 
@@ -39,6 +41,21 @@ public:
             snprintf(model_.updated, sizeof model_.updated, "updated %s", hhmm);
         } else {
             model_.updated[0] = '\0';
+        }
+
+        /* Indoor line from the local sensor (hidden until a reading exists). */
+        SensorData sd = sensor_latest();
+        char t[12];
+        format_c10(t, sizeof t, sd.temp_c100 / 10);     /* 0.01 °C → 0.1 °C */
+        if (sd.source == SensorSource::BME280) {
+            uint32_t h10 = (sd.hum_x1024 * 10 + 512) / 1024;
+            snprintf(model_.indoor, sizeof model_.indoor, "%s C   %lu.%lu %%   %lu hPa", t,
+                     static_cast<unsigned long>(h10 / 10), static_cast<unsigned long>(h10 % 10),
+                     static_cast<unsigned long>(sd.press_pa_x256 / 25600));
+        } else if (sd.source == SensorSource::INTERNAL) {
+            snprintf(model_.indoor, sizeof model_.indoor, "MCU die %s C", t);
+        } else {
+            model_.indoor[0] = '\0';
         }
     }
     void draw(Canvas &c) override { draw_weather_screen(c, model_); }

@@ -3,6 +3,10 @@
  *   Phase 3: join WiFi and stay joined.
  *   Phase 4: while connected, GET the weather every WEATHER_REFRESH_MS and
  *            publish it to the ContentModel.
+ *   Phase 5: MQTT — publish sensor JSON every SENSOR_PUBLISH_MS and a
+ *            retained heartbeat every 60 s; obey commands on
+ *            openpane/<dev>/cmd; watchdog resets the module if nothing
+ *            could be published for MQTT_WATCHDOG_MS.
  *
  * State machine:
  *
@@ -26,6 +30,10 @@
 #include "net/http_client.hpp"
 #include "app/content.hpp"
 #include "weather.hpp"
+#include "net/mqtt.hpp"
+#include "net/mqtt_at.hpp"
+#include "sensor/sensor.hpp"
+#include "display/display.hpp"
 #include "backoff.hpp"
 #include "logger.hpp"
 #include "rtos.hpp"
@@ -44,6 +52,22 @@
 #define WEATHER_REFRESH_MS (10U * 60U * 1000U)   /* OWM updates ~every 10 min */
 #endif
 static constexpr const char *WEATHER_HOST = "api.openweathermap.org";
+
+#ifndef MQTT_HOST
+#define MQTT_HOST "192.168.1.10"
+#endif
+#ifndef MQTT_PORT
+#define MQTT_PORT 1883
+#endif
+#ifndef DEVICE_ID
+#define DEVICE_ID "dev1"
+#endif
+#define FIRMWARE_VERSION "0.5.0"
+
+static constexpr uint32_t SENSOR_PUBLISH_MS = 10000;
+static constexpr uint32_t STATE_PUBLISH_MS  = 60000;
+static constexpr uint32_t MQTT_RETRY_MS     = 30000;
+static constexpr uint32_t MQTT_WATCHDOG_MS  = 60000;
 
 /* ---- Shared status -------------------------------------------------------*/
 
@@ -86,14 +110,38 @@ const char *wifi_state_name(WifiState s)
 
 static Esp8266Transport transport;
 static AtEngine         at(transport);
-static volatile bool    link_lost = false;
+static volatile bool    link_lost   = false;
+static volatile bool    mqtt_up     = false;
+static volatile bool    force_fetch = false;
 
-/* Unsolicited lines: we only care about losing the AP here. */
+/* Commands arriving on openpane/<dev>/cmd. Runs inside whatever AT call is
+ * in progress, so it must not issue AT commands itself — it only sets flags
+ * or signals other tasks. */
+static void handle_command(const char *payload)
+{
+    log_printf("[mqtt] command: %s\r\n", payload);
+    if (strcmp(payload, "refresh") == 0)
+        display_request_refresh();
+    else if (strcmp(payload, "weather") == 0)
+        force_fetch = true;
+    else
+        log_printf("[mqtt] unknown command\r\n");
+}
+
+/* Unsolicited lines: AP loss and MQTT events. */
 static void on_urc(const char *line, AtLine kind, void *)
 {
     if (kind == AtLine::WIFI_DISCONNECT) {
         link_lost = true;
         log_printf("[net] URC: %s\r\n", line);
+    } else if (kind == AtLine::MQTT) {
+        MqttMessage m;
+        if (mqtt_parse_subrecv(line, &m))
+            handle_command(m.payload);
+        else if (mqtt_is_disconnected_urc(line)) {
+            mqtt_up = false;
+            log_printf("[mqtt] broker connection lost\r\n");
+        }
     }
 }
 
@@ -255,12 +303,39 @@ static void fetch_weather(void)
     content_set_weather(w);
 }
 
+/* ---- MQTT publishing (Phase 5) --------------------------------------------*/
+
+static char topic_sensor[64], topic_state[64];
+
+static bool publish_sensor(void)
+{
+    SensorData d = sensor_latest();
+    if (d.source == SensorSource::NONE)
+        return true;                          /* nothing to send yet */
+    char json[128];
+    if (!sensor_to_json(json, sizeof json, d, kernel_ticks() / 1000))
+        return false;
+    return mqtt_publish(at, topic_sensor, json, false);
+}
+
+static bool publish_state(void)
+{
+    WifiStatus w = wifi_status();
+    char json[160];
+    snprintf(json, sizeof json,
+             "{\"online\":true,\"ver\":\"%s\",\"up\":%lu,\"ip\":\"%s\",\"ping\":%lu,\"frames\":%lu}",
+             FIRMWARE_VERSION, kernel_ticks() / 1000, w.ip, w.ping_ms, display_frames_drawn());
+    return mqtt_publish(at, topic_state, json, true);
+}
+
 /* ---- Task ----------------------------------------------------------------*/
 
 void net_task(void *)
 {
     esp8266_hw_init();
     at.set_urc_handler(on_urc, nullptr);
+    mqtt_topic(topic_sensor, sizeof topic_sensor, DEVICE_ID, "sensor");
+    mqtt_topic(topic_state, sizeof topic_state, DEVICE_ID, "state");
 
     Backoff backoff(2000, 120000, 20, kernel_ticks() | 1);
     int     fails_in_row = 0;
@@ -281,18 +356,62 @@ void net_task(void *)
             backoff.reset();
             fails_in_row = 0;
 
-            /* Connected: fetch weather when due, otherwise check the link
-             * every 10 s and handle URCs meanwhile. */
-            uint32_t next_fetch = kernel_ticks();     /* fetch right away */
+            /* Connected: one loop schedules everything the net task does.
+             * Each job has a "next due" tick; between jobs we poll URCs for
+             * 1 s so MQTT commands are handled promptly. */
+            uint32_t now          = kernel_ticks();
+            uint32_t next_fetch   = now;
+            uint32_t next_sensor  = now + 2000;
+            uint32_t next_state   = now;
+            uint32_t next_mqtt    = now;
+            uint32_t next_check   = now + 10000;
+            uint32_t last_pub_ok  = now;
+            mqtt_up = false;
+
             while (true) {
-                if (tick_reached(kernel_ticks(), next_fetch)) {
+                now = kernel_ticks();
+                if (force_fetch || tick_reached(now, next_fetch)) {
+                    force_fetch = false;
                     fetch_weather();
                     next_fetch = kernel_ticks() + WEATHER_REFRESH_MS;
                 }
-                at.poll(10000);
-                if (!still_connected())
+
+                if (!mqtt_up && tick_reached(now, next_mqtt)) {
+                    mqtt_up     = mqtt_connect(at, MQTT_HOST, MQTT_PORT, DEVICE_ID);
+                    next_mqtt   = kernel_ticks() + MQTT_RETRY_MS;
+                    last_pub_ok = kernel_ticks();
+                }
+
+                if (mqtt_up && tick_reached(now, next_sensor)) {
+                    if (publish_sensor())
+                        last_pub_ok = kernel_ticks();
+                    next_sensor = kernel_ticks() + SENSOR_PUBLISH_MS;
+                }
+                if (mqtt_up && tick_reached(now, next_state)) {
+                    if (publish_state())
+                        last_pub_ok = kernel_ticks();
+                    next_state = kernel_ticks() + STATE_PUBLISH_MS;
+                }
+
+                /* Watchdog (Phase 5 / Layer 4): if MQTT claims to be up but
+                 * nothing went out for a minute, the module is wedged. */
+                if (mqtt_up && kernel_ticks() - last_pub_ok > MQTT_WATCHDOG_MS) {
+                    log_printf("[net] watchdog: no publish for %lu ms, resetting module\r\n",
+                               MQTT_WATCHDOG_MS);
+                    mqtt_up    = false;
+                    need_reset = true;
                     break;
+                }
+
+                at.poll(1000);
+
+                if (tick_reached(kernel_ticks(), next_check)) {
+                    if (!still_connected())
+                        break;
+                    next_check = kernel_ticks() + 10000;
+                }
             }
+            mqtt_up = false;
             log_printf("[net] link lost\r\n");
         } else {
             LockGuard g(status_mutex);
@@ -309,3 +428,5 @@ void net_task(void *)
         task_delay(wait);
     }
 }
+
+bool mqtt_is_up(void) { return mqtt_up; }

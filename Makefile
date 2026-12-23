@@ -29,7 +29,8 @@ src/drivers/clock.cpp \
 src/drivers/usart2.cpp \
 src/drivers/spi2.cpp \
 src/drivers/epd7in5b.cpp \
-src/drivers/usart1.cpp
+src/drivers/usart1.cpp \
+src/drivers/i2c1.cpp
 
 # Services (tasks that own a peripheral)
 CXX_SOURCES += \
@@ -37,7 +38,9 @@ src/display/display.cpp \
 src/net/esp8266.cpp \
 src/net/net_task.cpp \
 src/app/content.cpp \
-src/app/weather_app.cpp
+src/app/weather_app.cpp \
+src/net/mqtt_client.cpp \
+src/sensor/sensor_task.cpp
 
 # Portable logic shared with the host unit tests (lib/*.cpp)
 LIB_SOURCES = \
@@ -53,7 +56,10 @@ lib/net/http.cpp \
 lib/net/http_client.cpp \
 lib/json.cpp \
 lib/weather.cpp \
-lib/ui/weather_screen.cpp
+lib/ui/weather_screen.cpp \
+lib/net/mqtt_at.cpp \
+lib/sensor/bme280_comp.cpp \
+lib/sensor/sensor_data.cpp
 CXX_SOURCES += $(LIB_SOURCES)
 
 ASM_SOURCES = startup/startup_stm32f446xx.s

@@ -11,6 +11,8 @@
  *   │                              │  wind         4.1 m/s           │
  *   │                              │  pressure     1013 hPa          │
  *   ├──────────────────────────────┴─────────────────────────────────┤
+ *   │ INDOOR  22.4 C  41 %  1006 hPa      (only if a sensor reports) │ 345-405
+ *   ├────────────────────────────────────────────────────────────────┤
  *   │ status                                         updated 14:05   │ 430-480
  *   └────────────────────────────────────────────────────────────────┘
  * ------------------------------------------------------------------------- */
@@ -146,6 +148,13 @@ void draw_weather_screen(Canvas &c, const WeatherScreenModel &m)
         row(c, 215, "wind", buf);
         snprintf(buf, sizeof buf, "%ld hPa", static_cast<long>(w.pressure_hpa));
         row(c, 255, "pressure", buf);
+    }
+
+    /* Indoor sensor strip (Phase 5) */
+    if (m.indoor[0]) {
+        c.fill_rect(20, 345, W - 40, 60, Color::BLACK);
+        c.text(40, 358, "INDOOR", mono28b, Color::RED);
+        c.text(200, 362, m.indoor, mono28b, Color::WHITE);
     }
 
     /* Status bar */

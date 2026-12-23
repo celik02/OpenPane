@@ -32,6 +32,9 @@ bool        wifi_is_connected(void);
 WifiStatus  wifi_status(void);            /* copy taken under the mutex   */
 const char *wifi_state_name(WifiState s);
 
+/* True while the MQTT session is established (Phase 5). */
+bool        mqtt_is_up(void);
+
 /* Net task entry point; create with ≥ 768 words of stack. */
 void net_task(void *);
 

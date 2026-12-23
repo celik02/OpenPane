@@ -80,6 +80,7 @@ everything earlier ones do.
 | `phase2/display` | SPI2 + DMA, Waveshare 7.5" (B) driver, banded graphics, fonts, display task | [docs/phase2-display.md](docs/phase2-display.md) |
 | `phase3/wifi` | USART1 IRQ ring buffer + DMA TX, AT engine, ESP8266 WiFi manager with backoff | [docs/phase3-wifi.md](docs/phase3-wifi.md) |
 | `phase4/weather` | HTTP over AT (+IPD), streaming HTTP parser, JSON paths, weather screen, change-only refresh | [docs/phase4-weather.md](docs/phase4-weather.md) |
+| `phase5/mqtt` | BME280 over I2C (+ internal sensor fallback), MQTT via ESP-AT, commands, watchdog, Python backend | [docs/phase5-mqtt.md](docs/phase5-mqtt.md) |
 
 Build and test instructions for every branch: [docs/building.md](docs/building.md).
 

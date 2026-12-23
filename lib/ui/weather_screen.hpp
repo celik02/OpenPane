@@ -11,6 +11,7 @@ struct WeatherScreenModel {
     WeatherData weather;
     char        status[64];   /* bottom-left: WiFi / last error           */
     char        updated[24];  /* bottom-right: "updated 14:05"            */
+    char        indoor[64];   /* Phase 5: local sensor line, "" = hidden  */
 };
 
 void draw_weather_screen(Canvas &c, const WeatherScreenModel &m);

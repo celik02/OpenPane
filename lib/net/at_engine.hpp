@@ -87,6 +87,7 @@ enum class AtLine : uint8_t {
     WIFI_CONNECTED, WIFI_GOT_IP, WIFI_DISCONNECT,
     CLOSED,            /* "CLOSED" or "<id>,CLOSED" — TCP link closed      */
     IPD,               /* "+IPD,…" — incoming network data (Phase 4)       */
+    MQTT,              /* "+MQTTSUBRECV:…", "+MQTT(DIS)CONNECTED:…" (Ph. 5) */
 };
 
 AtLine at_classify(const char *line);
@@ -121,8 +122,11 @@ public:
                      LineHandler on_line = nullptr, void *ctx = nullptr);
 
     /* Wait until a line *containing* `text` arrives (e.g. "ready" after a
-     * reset). Lines before it go to the URC handler. */
-    AtStatus wait_for(const char *text, uint32_t timeout_ms);
+     * reset). Lines before it go to the URC handler. If line_out is given,
+     * the matching line is copied there (e.g. to tell "+MQTTPUB:OK" from
+     * "+MQTTPUB:FAIL"). */
+    AtStatus wait_for(const char *text, uint32_t timeout_ms,
+                      char *line_out = nullptr, size_t line_cap = 0);
 
     /* Wait for the '>' prompt (after AT+CIPSEND=n). */
     AtStatus wait_prompt(uint32_t timeout_ms);

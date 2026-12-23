@@ -50,6 +50,9 @@ TEST_CASE("classification of common lines")
     CHECK(at_classify("NOT CLOSED") == AtLine::OTHER);
     CHECK(at_classify("+IPD,5:hello") == AtLine::IPD);
     CHECK(at_classify("+CIFSR:STAIP,\"1.2.3.4\"") == AtLine::OTHER);
+    CHECK(at_classify("+MQTTSUBRECV:0,\"t\",1,x") == AtLine::MQTT);
+    CHECK(at_classify("+MQTTDISCONNECTED:0") == AtLine::MQTT);
+    CHECK(at_is_urc(AtLine::MQTT));
 }
 
 TEST_CASE("simple command: AT → OK, and the exact bytes sent")
@@ -148,4 +151,26 @@ TEST_CASE("wait_prompt sees '>' without a newline")
     AtEngine e(t);
     t.write(reinterpret_cast<const uint8_t *>("AT+CIPSEND=5\r\n"), 14);
     CHECK(e.wait_prompt(1000) == AtStatus::OK);
+}
+
+TEST_CASE("an MQTT message arriving during another command reaches the URC handler")
+{
+    FakeTransport t;
+    t.on("AT+CIPSTATUS", "+MQTTSUBRECV:0,\"openpane/d/cmd\",7,refresh\r\nSTATUS:2\r\n\r\nOK\r\n");
+    AtEngine e(t);
+    Collector urcs;
+    e.set_urc_handler(Collector::cb, &urcs);
+    CHECK(e.command("AT+CIPSTATUS", 1000) == AtStatus::OK);
+    REQUIRE(urcs.lines.size() == 1);
+    CHECK(urcs.lines[0].find("refresh") != std::string::npos);
+}
+
+TEST_CASE("wait_for can return the matching line")
+{
+    FakeTransport t;
+    t.inject("noise\r\n+MQTTPUB:FAIL\r\n");
+    AtEngine e(t);
+    char line[32];
+    CHECK(e.wait_for("+MQTTPUB:", 1000, line, sizeof line) == AtStatus::OK);
+    CHECK(std::string(line) == "+MQTTPUB:FAIL");
 }
