@@ -1,0 +1,864 @@
+<mxfile host="Electron" type="device">
+  <diagram name="1 System Overview" id="1-system-overview">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1700" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="c1" value="OpenPane — System Overview" style="text;html=1;fontSize=22;fontStyle=1;align=left;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1100" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="c2" value="A standalone 3-color e-ink display that shows customizable content (weather, todo list, calendar, …). The device runs bare-metal C++ on a custom RTOS; a small home server is proposed as the content hub." style="text;html=1;fontSize=12;align=left;verticalAlign=top;fontColor=#555555;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="40" y="58" width="1150" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="c3" value="&lt;b&gt;Legend&lt;/b&gt;" style="text;html=1;align=left;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1490" y="120" width="200" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="c4" value="Done" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1490" y="144" width="200" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="c5" value="In progress" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1490" y="170" width="200" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="c6" value="Planned (in OpenPane.md)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1490" y="196" width="200" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="c7" value="Proposed / not yet in plan" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;dashed=1;fontSize=11;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1490" y="222" width="200" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="c8" value="External service" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1490" y="248" width="200" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="c9" value="You" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;" vertex="1" parent="1">
+          <mxGeometry x="120" y="160" width="40" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="c10" value="Home Server &amp;nbsp;&lt;span style=&quot;font-weight:normal&quot;&gt;(Raspberry Pi / PC, Docker) — proposed&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;fontStyle=1;fontSize=13;arcSize=3;fillColor=#f7fbff;strokeColor=#6c8ebf;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="480" y="120" width="540" height="400" as="geometry" />
+        </mxCell>
+        <mxCell id="c11" value="&lt;b&gt;Config UI&lt;/b&gt; (web)&lt;br&gt;pick widgets, layout, todo items" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;dashed=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="505" y="165" width="235" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c12" value="&lt;b&gt;Config store&lt;/b&gt;&lt;br&gt;YAML / JSON per screen" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;dashed=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="760" y="165" width="235" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c13" value="&lt;b&gt;Screen renderer&lt;/b&gt; (optional)&lt;br&gt;composes 2-plane bitmap&lt;br&gt;(see page 5, option B / C)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;dashed=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="505" y="260" width="235" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="c14" value="&lt;b&gt;Content service&lt;/b&gt;&lt;br&gt;fetches APIs over HTTPS, caches,&lt;br&gt;reduces to tiny payloads" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;dashed=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="760" y="260" width="235" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="c15" value="&lt;b&gt;MQTT broker&lt;/b&gt; (Mosquitto)&lt;br&gt;+ dashboard (Grafana / Node-RED) · Phase 5" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="505" y="380" width="235" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="c16" value="&lt;b&gt;HTTP server&lt;/b&gt;&lt;br&gt;/screen/&amp;lt;id&amp;gt; data or frames&lt;br&gt;/fw/*.bin firmware (OTA, Phase 6)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;dashed=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="760" y="380" width="235" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="c17" value="Cloud APIs" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;fontStyle=1;fontSize=13;arcSize=3;fillColor=#fbf7fd;strokeColor=#9673a6;" vertex="1" parent="1">
+          <mxGeometry x="1140" y="120" width="330" height="400" as="geometry" />
+        </mxCell>
+        <mxCell id="c18" value="" style="rounded=1;html=1;arcSize=3;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="1140" y="120" width="330" height="400" as="geometry" />
+        </mxCell>
+        <mxCell id="c19" value="&lt;b&gt;Weather&lt;/b&gt;&lt;br&gt;Open-Meteo / OpenWeatherMap" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1160" y="165" width="290" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c20" value="&lt;b&gt;Tasks / Todo&lt;/b&gt;&lt;br&gt;Todoist, Google Tasks, or a local list" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1160" y="245" width="290" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c21" value="&lt;b&gt;Calendar&lt;/b&gt;&lt;br&gt;iCal / Google Calendar" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1160" y="325" width="290" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c22" value="&lt;b&gt;Anything else&lt;/b&gt;&lt;br&gt;quotes, transit, stocks, server status…" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1160" y="405" width="290" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c23" value="OpenPane Device" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;fontStyle=1;fontSize=13;arcSize=3;fillColor=#f6fbf4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="480" y="600" width="540" height="330" as="geometry" />
+        </mxCell>
+        <mxCell id="c24" value="&lt;b&gt;ESP8266&lt;/b&gt;&lt;br&gt;WiFi, AT firmware&lt;br&gt;Phase 3" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="505" y="645" width="150" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="c25" value="&lt;b&gt;NUCLEO-F446RE&lt;/b&gt; · in hand&lt;br&gt;STM32F446RE · Cortex-M4 · 84 MHz&lt;br&gt;bare-metal C++ · custom RTOS&lt;br&gt;&lt;i&gt;RTOS core: Phase 1 (mostly done)&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="715" y="645" width="280" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="c26" value="&lt;b&gt;Buttons / LED&lt;/b&gt;&lt;br&gt;B1 (PC13), LD2 (PA5)&lt;br&gt;+ extra page buttons" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="505" y="750" width="150" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="c27" value="&lt;b&gt;Sensor&lt;/b&gt; (optional)&lt;br&gt;BME280 · Phase 5" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="505" y="850" width="150" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="c28" value="&lt;b&gt;Waveshare 7.5&quot; e-Paper HAT (B)&lt;/b&gt;&lt;br&gt;800×480 · black / white / red · SPI&lt;br&gt;in hand · driver: Phase 2" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="715" y="820" width="280" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="c29" value="&lt;b&gt;Development PC&lt;/b&gt;&lt;br&gt;arm-none-eabi-g++ · Make&lt;br&gt;OpenOCD + ST-Link (SWD flash/debug)&lt;br&gt;Serial console (USART2 → VCP)&lt;br&gt;Host unit tests (doctest, clang++)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eeeeee;strokeColor=#666666;fontColor=#333333;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1140" y="640" width="330" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="c30" value="edit screens,&lt;br&gt;widgets, todos" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;" edge="1" parent="1" source="c9" target="c11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c31" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;" edge="1" parent="1" source="c11" target="c12">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c32" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;" edge="1" parent="1" source="c12" target="c13">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="877" y="242" />
+              <mxPoint x="622" y="242" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c33" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;" edge="1" parent="1" source="c14" target="c13">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c34" value="frames" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;" edge="1" parent="1" source="c13" target="c16">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="622" y="355" />
+              <mxPoint x="840" y="355" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c35" value="JSON" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;" edge="1" parent="1" source="c14" target="c16">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c36" value="HTTPS + JSON" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;startArrow=block;startFill=1;" edge="1" parent="1" source="c14" target="c18">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c37" value="MQTT: config, refresh,&lt;br&gt;OTA trigger, heartbeat" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;startArrow=block;startFill=1;" edge="1" parent="1" source="c24" target="c15">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="560" y="560" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c38" value="HTTP GET: screen data,&lt;br&gt;frames, firmware" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;startArrow=block;startFill=1;" edge="1" parent="1" source="c24" target="c16">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="625" y="560" />
+              <mxPoint x="877" y="560" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c39" value="Phase 4 shortcut: direct plain-HTTP weather API (no TLS)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;dashed=1;" edge="1" parent="1" source="c24" target="c18">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="465" y="682" />
+              <mxPoint x="465" y="960" />
+              <mxPoint x="1430" y="960" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c40" value="USART1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;startArrow=block;startFill=1;" edge="1" parent="1" source="c24" target="c25">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c41" value="GPIO" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;" edge="1" parent="1" source="c26" target="c25">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="685" y="785" />
+              <mxPoint x="685" y="730" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c42" value="I2C1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;" edge="1" parent="1" source="c27" target="c25">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="700" y="877" />
+              <mxPoint x="700" y="740" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c43" value="SPI2 + DMA&lt;br&gt;DC · RST · BUSY · PWR" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;" edge="1" parent="1" source="c25" target="c28">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c44" value="USB: SWD + VCP" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;startArrow=block;startFill=1;" edge="1" parent="1" source="c25" target="c29">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c45" value="&lt;b&gt;Why a home server?&lt;/b&gt;&lt;br&gt;• Most APIs are HTTPS-only; ESP8266 AT firmware has weak TLS and the STM32 has no TLS stack.&lt;br&gt;• The server handles HTTPS, auth tokens and API changes, and sends the device a small plain-HTTP / MQTT payload.&lt;br&gt;• New widgets become server-side changes, so no reflash is needed.&lt;br&gt;• Device still works offline: it keeps the last image (e-ink needs no power to hold it)." style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#fff9c4;strokeColor=#c9b458;align=left;spacingLeft=8;spacingRight=8;verticalAlign=top;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="40" y="330" width="400" height="190" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="2 Hardware" id="2-hardware">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1700" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="c1" value="Hardware Block Diagram" style="text;html=1;fontSize=22;fontStyle=1;align=left;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1100" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="c2" value="Pin choices for new peripherals are proposals. Check them against UM1724 (Nucleo-64 pinout) and RM0390 before wiring." style="text;html=1;fontSize=12;align=left;verticalAlign=top;fontColor=#555555;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="40" y="58" width="1150" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="c3" value="&lt;b&gt;Legend&lt;/b&gt;" style="text;html=1;align=left;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1490" y="20" width="200" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="c4" value="Done" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1490" y="44" width="200" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="c5" value="Planned (in OpenPane.md)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1490" y="70" width="200" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="c6" value="Proposed / not yet in plan" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;dashed=1;fontSize=11;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1490" y="96" width="200" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="c7" value="Hardware" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1490" y="122" width="200" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="c8" value="NUCLEO-F446RE &amp;nbsp;&lt;span style=&quot;font-weight:normal&quot;&gt;STM32F446RET6&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;fontStyle=1;fontSize=13;arcSize=3;fillColor=#f7fbff;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="560" y="130" width="400" height="620" as="geometry" />
+        </mxCell>
+        <mxCell id="c9" value="&lt;b&gt;SPI2&lt;/b&gt; PB13 SCK · PB15 MOSI&lt;br&gt;TX via &lt;b&gt;DMA1 Stream4 Ch0&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="580" y="175" width="360" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="c10" value="&lt;b&gt;GPIO&lt;/b&gt; PB12 CS · PB1 DC · PB2 RST · PB10 PWR&lt;br&gt;PB14 BUSY (input, &lt;b&gt;active-low&lt;/b&gt;)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="580" y="240" width="360" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="c11" value="&lt;b&gt;USART1&lt;/b&gt; PA9 TX · PA10 RX · 115200&lt;br&gt;RX IRQ → ring buffer (DMA2 S2/S7 Ch4 later)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="580" y="320" width="360" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="c12" value="&lt;b&gt;GPIO&lt;/b&gt; PA8 ESP_EN / RST" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="580" y="385" width="360" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="c13" value="&lt;b&gt;I2C1&lt;/b&gt; PB8 SCL · PB9 SDA" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="580" y="450" width="360" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="c14" value="&lt;b&gt;USART2&lt;/b&gt; PA2 TX · PA3 RX → ST-Link VCP" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="580" y="515" width="360" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="c15" value="&lt;b&gt;PA5&lt;/b&gt; LD2 · &lt;b&gt;PC13&lt;/b&gt; B1 · extra buttons on EXTI" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="580" y="565" width="360" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="c16" value="&lt;b&gt;SWD&lt;/b&gt; PA13 / PA14" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="580" y="615" width="360" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="c17" value="Cortex-M4F · 84 MHz PLL · 512 KB flash · 128 KB SRAM · SysTick 1 ms" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="580" y="670" width="360" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="c18" value="&lt;b&gt;Waveshare 7.5&quot; e-Paper HAT (B)&lt;/b&gt; · in hand&lt;br&gt;800×480 · black / white / red&lt;br&gt;Controller: UC8179-class (confirm in V2 spec)&lt;br&gt;9-pin: VCC · GND · DIN · CLK · CS · DC · RST · BUSY · PWR&lt;br&gt;Image data: 0x10 = BW plane, 0x13 = red plane&lt;br&gt;Full refresh ≈ 26 s · refresh ≥ 180 s apart" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1080" y="140" width="340" height="145" as="geometry" />
+        </mxCell>
+        <mxCell id="c19" value="&lt;b&gt;ESP8266&lt;/b&gt; (ESP-01 or module)&lt;br&gt;AT firmware, 3.3 V&lt;br&gt;TX current peaks ≈ 300 mA" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1080" y="320" width="340" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="c20" value="&lt;b&gt;BME280&lt;/b&gt; temp / humidity / pressure&lt;br&gt;optional, Phase 5" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1080" y="440" width="340" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c21" value="&lt;b&gt;ST-LINK/V2-1&lt;/b&gt; (on the Nucleo board)&lt;br&gt;SWD flash &amp; debug · virtual COM port" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="120" y="540" width="320" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="c22" value="&lt;b&gt;Development PC&lt;/b&gt;&lt;br&gt;OpenOCD · GDB · serial terminal" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="120" y="680" width="320" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c23" value="" style="rounded=1;html=1;arcSize=3;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="560" y="130" width="400" height="620" as="geometry" />
+        </mxCell>
+        <mxCell id="c24" value="&lt;b&gt;Power&lt;/b&gt;&lt;br&gt;Now: USB 5 V via ST-Link&lt;br&gt;ESP8266 peaks: separate 3.3 V LDO + 470 µF bulk cap&lt;br&gt;Later: Li-ion + Stop mode + RTC wake-up&lt;br&gt;(e-ink holds the image unpowered)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;dashed=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="120" y="160" width="320" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="c25" value="MOSI / SCK" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;" edge="1" parent="1" source="c9" target="c18">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c26" value="CS / DC / RST / BUSY" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;" edge="1" parent="1" source="c10" target="c18">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c27" value="TX / RX" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;startArrow=block;startFill=1;" edge="1" parent="1" source="c11" target="c19">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c28" value="EN / RST" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;" edge="1" parent="1" source="c12" target="c19">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1040" y="405" />
+              <mxPoint x="1040" y="380" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c29" value="SCL / SDA" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;startArrow=block;startFill=1;" edge="1" parent="1" source="c13" target="c20">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c30" value="UART" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;startArrow=block;startFill=1;" edge="1" parent="1" source="c14" target="c21">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c31" value="SWD" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;startArrow=block;startFill=1;" edge="1" parent="1" source="c16" target="c21">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="500" y="635" />
+              <mxPoint x="500" y="590" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c32" value="USB" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;startArrow=block;startFill=1;" edge="1" parent="1" source="c21" target="c22">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c33" value="3.3 V / 5 V" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;dashed=1;" edge="1" parent="1" source="c24" target="c23">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c34" value="&lt;b&gt;Why SPI2, not SPI1?&lt;/b&gt;&lt;br&gt;SPI1_SCK on PA5 collides with LD2 on the Nucleo. SPI2 has a dedicated DMA1 stream and is free on the morpho header.&lt;br&gt;&lt;br&gt;&lt;b&gt;BUSY pin&lt;/b&gt; (low = busy): poll it from display_task with task_delay() (or route to EXTI) so the CPU is free during the ≈ 26 s refresh.&lt;br&gt;&lt;b&gt;PWR pin&lt;/b&gt;: drive high to power the panel; driving it low allows cutting panel power between refreshes." style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#fff9c4;strokeColor=#c9b458;align=left;spacingLeft=8;spacingRight=8;verticalAlign=top;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="560" y="790" width="400" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="c35" value="&lt;b&gt;Framebuffer RAM for this panel&lt;/b&gt;&lt;br&gt;800×480 at 1 bpp = &lt;b&gt;48 KB per plane&lt;/b&gt;, 96 KB for both ⚠&lt;br&gt;SRAM is 128 KB in total, so a full double-plane buffer is too much.&lt;br&gt;&lt;br&gt;&lt;b&gt;Plan: banded rendering&lt;/b&gt; (as in GxEPD2 paged drawing)&lt;br&gt;• 2 band buffers × 60 rows × 100 B = 12 KB (ping-pong)&lt;br&gt;• Pass 1: render BW plane band by band → 0x10&lt;br&gt;• Pass 2: render red plane band by band → 0x13&lt;br&gt;• Then 0x12 refresh, wait for BUSY to go high" style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#fff9c4;strokeColor=#c9b458;align=left;spacingLeft=8;spacingRight=8;verticalAlign=top;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1080" y="560" width="340" height="175" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="3 Firmware Architecture" id="3-firmware-architecture">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1700" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="c1" value="Firmware Architecture (layers)" style="text;html=1;fontSize=22;fontStyle=1;align=left;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1100" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="c2" value="No HAL and no CubeMX: register-level drivers on CMSIS headers. Each layer depends only on the layers below it. Tags (P2…P6) refer to the phases in OpenPane.md." style="text;html=1;fontSize=12;align=left;verticalAlign=top;fontColor=#555555;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="40" y="58" width="1150" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="c3" value="&lt;b&gt;Legend&lt;/b&gt;" style="text;html=1;align=left;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1490" y="20" width="200" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="c4" value="Done" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1490" y="44" width="200" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="c5" value="In progress" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1490" y="70" width="200" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="c6" value="Planned (in OpenPane.md)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1490" y="96" width="200" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="c7" value="Proposed / not yet in plan" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;dashed=1;fontSize=11;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1490" y="122" width="200" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="c8" value="" style="rounded=1;html=1;arcSize=4;fillColor=#fdf6ec;strokeColor=#bbbbbb;" vertex="1" parent="1">
+          <mxGeometry x="40" y="120" width="1390" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="c9" value="Application&lt;br&gt;&lt;span style=&quot;font-weight:normal;font-size:11px&quot;&gt;screens &amp; widgets&lt;/span&gt;" style="text;html=1;fontSize=13;fontStyle=1;align=left;verticalAlign=middle;whiteSpace=wrap;spacingLeft=10;" vertex="1" parent="1">
+          <mxGeometry x="45" y="120" width="180" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="c10" value="&lt;b&gt;Screen manager&lt;/b&gt;&lt;br&gt;page rotation" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;dashed=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="230" y="135" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c11" value="&lt;b&gt;Weather&lt;/b&gt; widget&lt;br&gt;P4" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="392" y="135" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c12" value="&lt;b&gt;Todo&lt;/b&gt; widget" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;dashed=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="554" y="135" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c13" value="&lt;b&gt;Clock / calendar&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;dashed=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="716" y="135" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c14" value="&lt;b&gt;Sensor&lt;/b&gt; widget&lt;br&gt;P5" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="878" y="135" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c15" value="&lt;b&gt;Status bar&lt;/b&gt;&lt;br&gt;WiFi · last update" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;dashed=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1040" y="135" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c16" value="&lt;b&gt;Offline / error&lt;/b&gt;&lt;br&gt;screen" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;dashed=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1202" y="135" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c17" value="" style="rounded=1;html=1;arcSize=4;fillColor=#f3f8fc;strokeColor=#bbbbbb;" vertex="1" parent="1">
+          <mxGeometry x="40" y="230" width="1390" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="c18" value="Services&lt;br&gt;&lt;span style=&quot;font-weight:normal;font-size:11px&quot;&gt;display · net · data&lt;/span&gt;" style="text;html=1;fontSize=13;fontStyle=1;align=left;verticalAlign=middle;whiteSpace=wrap;spacingLeft=10;" vertex="1" parent="1">
+          <mxGeometry x="45" y="230" width="180" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="c19" value="&lt;b&gt;Display driver&lt;/b&gt;&lt;br&gt;init · BUSY · refresh · P2" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="230" y="245" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c20" value="&lt;b&gt;Graphics&lt;/b&gt;&lt;br&gt;2-plane FB, pixel/line/rect · P2" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="392" y="245" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c21" value="&lt;b&gt;Fonts &amp; icons&lt;/b&gt;&lt;br&gt;const in flash · P4" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="554" y="245" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c22" value="&lt;b&gt;JSON parser&lt;/b&gt;&lt;br&gt;minimal · P4" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="716" y="245" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c23" value="&lt;b&gt;Config store&lt;/b&gt;&lt;br&gt;flash sector" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;dashed=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="878" y="245" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c24" value="&lt;b&gt;CRC32&lt;/b&gt;&lt;br&gt;P6" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1040" y="245" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c25" value="&lt;b&gt;OTA manager&lt;/b&gt;&lt;br&gt;P6" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1202" y="245" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c26" value="&lt;b&gt;Ring buffer&lt;/b&gt;&lt;br&gt;UART RX · P3" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="230" y="315" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c27" value="&lt;b&gt;AT command engine&lt;/b&gt;&lt;br&gt;P3" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="392" y="315" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c28" value="&lt;b&gt;WiFi manager&lt;/b&gt;&lt;br&gt;reconnect + backoff · P3" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="554" y="315" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c29" value="&lt;b&gt;HTTP client&lt;/b&gt;&lt;br&gt;GET, +IPD · P4" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="716" y="315" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c30" value="&lt;b&gt;MQTT&lt;/b&gt; via AT&lt;br&gt;P5" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="878" y="315" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c31" value="&lt;b&gt;Time sync&lt;/b&gt;&lt;br&gt;AT+CIPSNTP" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;dashed=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1040" y="315" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c32" value="&lt;b&gt;Logger&lt;/b&gt;&lt;br&gt;USART2 + mutex" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1202" y="315" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c33" value="" style="rounded=1;html=1;arcSize=4;fillColor=#f4faf2;strokeColor=#bbbbbb;" vertex="1" parent="1">
+          <mxGeometry x="40" y="410" width="1390" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="c34" value="RTOS kernel&lt;br&gt;&lt;span style=&quot;font-weight:normal;font-size:11px&quot;&gt;custom, Phase 1&lt;/span&gt;" style="text;html=1;fontSize=13;fontStyle=1;align=left;verticalAlign=middle;whiteSpace=wrap;spacingLeft=10;" vertex="1" parent="1">
+          <mxGeometry x="45" y="410" width="180" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="c35" value="&lt;b&gt;TCB + static stacks&lt;/b&gt;&lt;br&gt;memory_map.h" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="230" y="425" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c36" value="&lt;b&gt;SVC launch&lt;/b&gt;&lt;br&gt;first task" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="392" y="425" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c37" value="&lt;b&gt;PendSV&lt;/b&gt;&lt;br&gt;context switch" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="554" y="425" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c38" value="&lt;b&gt;Scheduler&lt;/b&gt;&lt;br&gt;RR · skip BLOCKED · idle" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="716" y="425" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c39" value="&lt;b&gt;Tick sleep&lt;/b&gt;&lt;br&gt;wake_tick" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="878" y="425" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c40" value="&lt;b&gt;Mutex + Semaphore&lt;/b&gt;&lt;br&gt;needs UART validation" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1040" y="425" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c41" value="&lt;b&gt;Critical sections&lt;/b&gt;&lt;br&gt;BASEPRI · queues" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1202" y="425" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c42" value="" style="rounded=1;html=1;arcSize=4;fillColor=#f7f7f7;strokeColor=#bbbbbb;" vertex="1" parent="1">
+          <mxGeometry x="40" y="520" width="1390" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="c43" value="Drivers&lt;br&gt;&lt;span style=&quot;font-weight:normal;font-size:11px&quot;&gt;register-level&lt;/span&gt;" style="text;html=1;fontSize=13;fontStyle=1;align=left;verticalAlign=middle;whiteSpace=wrap;spacingLeft=10;" vertex="1" parent="1">
+          <mxGeometry x="45" y="520" width="180" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="c44" value="&lt;b&gt;Clock&lt;/b&gt;&lt;br&gt;PLL 84 MHz" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="230" y="535" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c45" value="&lt;b&gt;SysTick&lt;/b&gt;&lt;br&gt;1 ms" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="392" y="535" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c46" value="&lt;b&gt;GPIO&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="554" y="535" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c47" value="&lt;b&gt;USART2&lt;/b&gt;&lt;br&gt;console" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="716" y="535" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c48" value="&lt;b&gt;SPI2&lt;/b&gt;&lt;br&gt;P2" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="878" y="535" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c49" value="&lt;b&gt;DMA&lt;/b&gt;&lt;br&gt;P2" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1040" y="535" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c50" value="&lt;b&gt;USART1&lt;/b&gt; + IRQ RX&lt;br&gt;P3" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1202" y="535" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c51" value="&lt;b&gt;I2C1&lt;/b&gt;&lt;br&gt;P5" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="230" y="605" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c52" value="&lt;b&gt;Flash&lt;/b&gt;&lt;br&gt;erase / program · P6" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="392" y="605" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c53" value="&lt;b&gt;IWDG&lt;/b&gt;&lt;br&gt;P6" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="554" y="605" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c54" value="&lt;b&gt;RTC&lt;/b&gt; + backup regs&lt;br&gt;P6" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="716" y="605" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c55" value="&lt;b&gt;EXTI&lt;/b&gt;&lt;br&gt;buttons" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;dashed=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="878" y="605" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c56" value="&lt;b&gt;Low power&lt;/b&gt;&lt;br&gt;Stop mode" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;dashed=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1040" y="605" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c57" value="" style="rounded=1;html=1;arcSize=4;fillColor=#f0f0f0;strokeColor=#bbbbbb;" vertex="1" parent="1">
+          <mxGeometry x="40" y="700" width="1390" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="c58" value="Boot &amp; platform" style="text;html=1;fontSize=13;fontStyle=1;align=left;verticalAlign=middle;whiteSpace=wrap;spacingLeft=10;" vertex="1" parent="1">
+          <mxGeometry x="45" y="700" width="180" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="c59" value="&lt;b&gt;startup .s&lt;/b&gt;&lt;br&gt;vector table" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="230" y="715" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c60" value="&lt;b&gt;Linker script&lt;/b&gt;&lt;br&gt;stm32f446re.ld" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="392" y="715" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c61" value="&lt;b&gt;CMSIS&lt;/b&gt;&lt;br&gt;core + device" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="554" y="715" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c62" value="&lt;b&gt;system_stm32f4xx&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="716" y="715" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c63" value="&lt;b&gt;syscalls&lt;/b&gt;&lt;br&gt;newlib stubs" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="878" y="715" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c64" value="&lt;b&gt;Bootloader A/B&lt;/b&gt;&lt;br&gt;P6" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1040" y="715" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c65" value="&lt;b&gt;Slot .ld + FW header&lt;/b&gt;&lt;br&gt;P6" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1202" y="715" width="152" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c66" value="&lt;b&gt;Cross-cutting&lt;/b&gt;" style="text;html=1;fontSize=12;align=left;" vertex="1" parent="1">
+          <mxGeometry x="1460" y="200" width="210" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="c67" value="&lt;b&gt;Host unit tests&lt;/b&gt; (doctest, clang++)&lt;br&gt;for pure logic: JSON / AT parsers, MQTT framing, CRC32, graphics" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1460" y="230" width="210" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="c68" value="&lt;b&gt;Debug&lt;/b&gt;&lt;br&gt;GDB + OpenOCD, fault handlers enabled, logic analyzer checks at every layer" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1460" y="345" width="210" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="c69" value="&lt;b&gt;Rule of thumb&lt;/b&gt;&lt;br&gt;Drivers never call the RTOS. Services may block on mutexes and semaphores. Only tasks own peripherals." style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#fff9c4;strokeColor=#c9b458;align=left;spacingLeft=8;spacingRight=8;verticalAlign=top;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1460" y="450" width="210" height="120" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="4 Runtime Tasks" id="4-runtime-tasks">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1700" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="c1" value="Runtime: Tasks, ISRs &amp; Data Flow (target design)" style="text;html=1;fontSize=22;fontStyle=1;align=left;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1100" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="c2" value="One task owns the ESP8266 so AT commands never interleave. Data moves through mutex-protected models and is signalled with semaphores (sync.hpp)." style="text;html=1;fontSize=12;align=left;verticalAlign=top;fontColor=#555555;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="40" y="58" width="1150" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="c3" value="&lt;b&gt;Legend&lt;/b&gt;" style="text;html=1;align=left;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1490" y="20" width="200" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="c4" value="ISR" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1490" y="44" width="200" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="c5" value="Task" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1490" y="70" width="200" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="c6" value="Semaphore / buffer" style="shape=hexagon;perimeter=hexagonPerimeter2;whiteSpace=wrap;html=1;size=0.12;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1490" y="96" width="200" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="c7" value="Shared data (mutex)" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;size=8;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1490" y="122" width="200" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="c8" value="Hardware" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1490" y="152" width="200" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="c9" value="&lt;b&gt;ESP8266&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="40" y="120" width="200" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="c10" value="&lt;b&gt;USART1_IRQHandler&lt;/b&gt;&lt;br&gt;RXNE → push byte" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="40" y="200" width="200" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="c11" value="&lt;b&gt;EXTI15_10_IRQHandler&lt;/b&gt;&lt;br&gt;button press" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="40" y="400" width="200" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="c12" value="&lt;b&gt;DMA1_Stream4_IRQHandler&lt;/b&gt;&lt;br&gt;transfer complete" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="40" y="560" width="200" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="c13" value="&lt;b&gt;SysTick_Handler&lt;/b&gt;&lt;br&gt;tick++, wake sleepers, pend PendSV" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="40" y="720" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c14" value="&lt;b&gt;PendSV / SVC&lt;/b&gt;&lt;br&gt;context switch / launch" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="40" y="800" width="200" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="c15" value="RX ring buffer" style="shape=hexagon;perimeter=hexagonPerimeter2;whiteSpace=wrap;html=1;size=0.12;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="330" y="200" width="160" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="c16" value="sem_button" style="shape=hexagon;perimeter=hexagonPerimeter2;whiteSpace=wrap;html=1;size=0.12;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="330" y="400" width="160" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="c17" value="sem_dma_done" style="shape=hexagon;perimeter=hexagonPerimeter2;whiteSpace=wrap;html=1;size=0.12;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="330" y="560" width="160" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="c18" value="&lt;b&gt;net_task&lt;/b&gt;&lt;br&gt;owns ESP8266: WiFi connect, HTTP fetch, MQTT pub/sub, SNTP&lt;br&gt;sleeps N min between fetches" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="580" y="170" width="240" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="c19" value="&lt;b&gt;input_task&lt;/b&gt;&lt;br&gt;debounce, next / prev page, force refresh" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="580" y="390" width="240" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="c20" value="&lt;b&gt;display_task&lt;/b&gt;&lt;br&gt;stream bands over SPI2+DMA (0x10 BW, 0x13 red), refresh, wait BUSY with task_delay()" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="580" y="545" width="240" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="c21" value="&lt;b&gt;e-ink panel&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="580" y="690" width="240" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="c22" value="&lt;b&gt;ContentModel&lt;/b&gt;&lt;br&gt;weather · todos · time · config&lt;br&gt;+ model_mutex" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;size=8;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="920" y="170" width="220" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="c23" value="sem_content_ready" style="shape=hexagon;perimeter=hexagonPerimeter2;whiteSpace=wrap;html=1;size=0.12;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="920" y="310" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="c24" value="sem_frame_ready" style="shape=hexagon;perimeter=hexagonPerimeter2;whiteSpace=wrap;html=1;size=0.12;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="920" y="440" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="c25" value="&lt;b&gt;Band buffers ×2&lt;/b&gt;&lt;br&gt;60 rows × 100 B each (ping-pong)&lt;br&gt;+ fb_mutex" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;size=8;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="920" y="545" width="220" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="c26" value="&lt;b&gt;app_task&lt;/b&gt;&lt;br&gt;screen manager: if content or page changed, render widgets band by band (BW pass, then red pass)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1230" y="290" width="230" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="c27" value="&lt;b&gt;ota_task&lt;/b&gt; (P6)&lt;br&gt;download (through net_task) to slot B, check CRC, set metadata" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1230" y="690" width="230" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="c28" value="Flash slot B" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1230" y="800" width="230" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="c29" value="&lt;b&gt;idle_task&lt;/b&gt;&lt;br&gt;WFI (later: Stop mode)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1230" y="160" width="230" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="c30" value="sem_ota" style="shape=hexagon;perimeter=hexagonPerimeter2;whiteSpace=wrap;html=1;size=0.12;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="920" y="700" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="c31" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;" edge="1" parent="1" source="c9" target="c10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c32" value="push" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;" edge="1" parent="1" source="c10" target="c15">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c33" value="pop lines" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;" edge="1" parent="1" source="c15" target="c18">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c34" value="AT cmds (USART1 TX)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;" edge="1" parent="1" source="c18" target="c9">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="700" y="140" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c35" value="lock · update · unlock" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;" edge="1" parent="1" source="c18" target="c22">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c36" value="signal" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;" edge="1" parent="1" source="c18" target="c23">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="860" y="250" />
+              <mxPoint x="860" y="335" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c37" value="wait" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;" edge="1" parent="1" source="c23" target="c26">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c38" value="read (locked)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;dashed=1;" edge="1" parent="1" source="c22" target="c26">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1345" y="220" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c39" value="signal" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;" edge="1" parent="1" source="c11" target="c16">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c40" value="wait" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;" edge="1" parent="1" source="c16" target="c19">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c41" value="page change → signal" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;" edge="1" parent="1" source="c19" target="c23">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="870" y="427" />
+              <mxPoint x="870" y="350" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c42" value="lock · render · unlock" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;" edge="1" parent="1" source="c26" target="c25">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1345" y="590" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c43" value="signal" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;" edge="1" parent="1" source="c26" target="c24">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1290" y="465" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c44" value="wait" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;" edge="1" parent="1" source="c24" target="c20">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="750" y="465" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c45" value="read (locked)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;dashed=1;" edge="1" parent="1" source="c25" target="c20">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c46" value="SPI2 + DMA" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;" edge="1" parent="1" source="c20" target="c21">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c47" value="start DMA" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;dashed=1;" edge="1" parent="1" source="c20" target="c12">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="640" y="650" />
+              <mxPoint x="140" y="650" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c48" value="signal" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;" edge="1" parent="1" source="c12" target="c17">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c49" value="wait" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;" edge="1" parent="1" source="c17" target="c20">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c50" value="MQTT ota/trigger" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;jumpStyle=arc;jumpSize=10;" edge="1" parent="1" source="c18" target="c30">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="560" y="260" />
+              <mxPoint x="560" y="780" />
+              <mxPoint x="1030" y="780" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c51" value="wait" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;" edge="1" parent="1" source="c30" target="c27">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c52" value="write" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;" edge="1" parent="1" source="c27" target="c28">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c53" value="&lt;b&gt;Refresh cycle&lt;/b&gt;&lt;br&gt;1. net_task wakes every N min, fetches, updates ContentModel&lt;br&gt;2. If anything changed, it signals sem_content_ready&lt;br&gt;3. app_task renders → sem_frame_ready&lt;br&gt;4. display_task streams each band as soon as it is rendered (CPU free during DMA), then panel refresh ≈ 26 s&lt;br&gt;5. Everyone blocks → idle_task WFI" style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#fff9c4;strokeColor=#c9b458;align=left;spacingLeft=8;spacingRight=8;verticalAlign=top;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="40" y="880" width="520" height="115" as="geometry" />
+        </mxCell>
+        <mxCell id="c54" value="&lt;b&gt;Today vs target&lt;/b&gt;&lt;br&gt;Today: uart, led200, led500, dummy, idle · MAX_TASKS = 5 · 1 KB stacks.&lt;br&gt;Target: net, app, display, input, ota, idle (+ logger). Raise MAX_TASKS to ~8 and give net/app 2–4 KB stacks (JSON + string formatting). Add stack canaries to catch overflow." style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#fff9c4;strokeColor=#c9b458;align=left;spacingLeft=8;spacingRight=8;verticalAlign=top;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="600" y="880" width="540" height="115" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="5 Rendering Decision" id="5-rendering-decision">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1700" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="c1" value="Key Decision: Where are screens rendered?" style="text;html=1;fontSize=22;fontStyle=1;align=left;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1100" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="c2" value="This choice decides how &quot;customizable&quot; the device is, how much firmware each new widget needs, and how standalone it stays." style="text;html=1;fontSize=12;align=left;verticalAlign=top;fontColor=#555555;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="40" y="58" width="1150" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="c3" value="Option A — On-device rendering" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;fontStyle=1;fontSize=13;arcSize=3;fillColor=#ffffff;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="40" y="120" width="500" height="400" as="geometry" />
+        </mxCell>
+        <mxCell id="c4" value="API → &lt;b&gt;JSON&lt;/b&gt; → device: parse → layout → fonts → framebuffer → panel" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="60" y="165" width="460" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="c5" value="&lt;b&gt;+&lt;/b&gt; Truly standalone: no server needed&lt;br&gt;&lt;b&gt;+&lt;/b&gt; Exercises the JSON parser, graphics and fonts (the learning goal)&lt;br&gt;&lt;b&gt;+&lt;/b&gt; Tiny network payloads&lt;br&gt;&lt;br&gt;&lt;b&gt;−&lt;/b&gt; Every new widget or layout change = firmware change + reflash / OTA&lt;br&gt;&lt;b&gt;−&lt;/b&gt; Fonts and icons eat flash; nice typography is hard&lt;br&gt;&lt;b&gt;−&lt;/b&gt; HTTPS-only APIs are out of reach without TLS&lt;br&gt;&lt;b&gt;−&lt;/b&gt; API changes break the device" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="60" y="235" width="460" height="260" as="geometry" />
+        </mxCell>
+        <mxCell id="c6" value="Phases 4 and 5 currently assume this option." style="text;html=1;fontSize=12;align=left;verticalAlign=top;fontColor=#555555;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="60" y="470" width="460" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="c7" value="Option B — Server-side rendering" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;fontStyle=1;fontSize=13;arcSize=3;fillColor=#ffffff;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="600" y="120" width="500" height="400" as="geometry" />
+        </mxCell>
+        <mxCell id="c8" value="APIs → server renders (Python/Pillow or HTML) → &lt;b&gt;2 bitplanes&lt;/b&gt; → device: HTTP GET → DMA to panel" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;dashed=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="620" y="165" width="460" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="c9" value="&lt;b&gt;+&lt;/b&gt; Unlimited customization: any layout, font, chart or image&lt;br&gt;&lt;b&gt;+&lt;/b&gt; Add widgets without touching firmware&lt;br&gt;&lt;b&gt;+&lt;/b&gt; Server handles HTTPS and auth&lt;br&gt;&lt;b&gt;+&lt;/b&gt; Firmware stays small and robust&lt;br&gt;&lt;br&gt;&lt;b&gt;−&lt;/b&gt; Depends on the home server being up&lt;br&gt;&lt;b&gt;−&lt;/b&gt; Larger downloads: 96 KB per 800×480 frame (both planes) unless compressed&lt;br&gt;&lt;b&gt;−&lt;/b&gt; Less on-device graphics work" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="620" y="235" width="460" height="260" as="geometry" />
+        </mxCell>
+        <mxCell id="c10" value="Option C — Hybrid ★ recommended" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;fontStyle=1;fontSize=13;arcSize=3;fillColor=#f4faf2;strokeColor=#82b366;strokeWidth=3;" vertex="1" parent="1">
+          <mxGeometry x="1160" y="120" width="500" height="400" as="geometry" />
+        </mxCell>
+        <mxCell id="c11" value="Built-in widgets on the device &lt;b&gt;+&lt;/b&gt; an &quot;image mode&quot; that streams frames pre-rendered by the server" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1180" y="165" width="460" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="c12" value="• Device draws: clock, status bar, offline / error screen, simple weather from cached data&lt;br&gt;• Server can push any custom screen as a bitmap&lt;br&gt;• Device stays useful when the server is down&lt;br&gt;• Learning goals (parser, fonts, graphics) stay intact&lt;br&gt;• Both paths share the same framebuffer, so display_task does not care where pixels come from&lt;br&gt;&lt;br&gt;&lt;b&gt;Suggested order&lt;/b&gt;: build A's primitives in Phase 2/4, then add image mode next to it (small: HTTP GET → stream each received band straight to the panel, no full buffer needed)." style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1180" y="235" width="460" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="c13" value="&lt;b&gt;Contract between server and device&lt;/b&gt; (define it once, early)&lt;br&gt;GET /screen/&amp;lt;id&amp;gt;.bin → header { magic, version, width, height, flags, crc32 } + BW plane + red plane&lt;br&gt;1 bpp, row-major, MSB = leftmost pixel, panel-native resolution and orientation.&lt;br&gt;MQTT topics: openpane/&amp;lt;dev&amp;gt;/cmd (refresh, page, config) · openpane/&amp;lt;dev&amp;gt;/state (heartbeat, version, rssi) · openpane/&amp;lt;dev&amp;gt;/ota" style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#fff9c4;strokeColor=#c9b458;align=left;spacingLeft=8;spacingRight=8;verticalAlign=top;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="40" y="560" width="1100" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="c14" value="&lt;b&gt;Open decisions&lt;/b&gt;&lt;br&gt;1. Rendering option (A / B / C)&lt;br&gt;2. &lt;s&gt;Exact panel&lt;/s&gt; → Waveshare 7.5&quot; (B), 800×480 BWR ✓&lt;br&gt;3. Keep ESP8266, or move to ESP32-C3 for TLS?&lt;br&gt;4. Power: USB only, or battery?" style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#fff9c4;strokeColor=#c9b458;align=left;spacingLeft=8;spacingRight=8;verticalAlign=top;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1160" y="560" width="500" height="110" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="6 Roadmap" id="6-roadmap">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1700" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="c1" value="Roadmap" style="text;html=1;fontSize=22;fontStyle=1;align=left;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1100" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="c2" value="Phases from OpenPane.md, each with its validation gate. Dashed boxes are suggested additions to support the &quot;customizable display&quot; goal." style="text;html=1;fontSize=12;align=left;verticalAlign=top;fontColor=#555555;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="40" y="58" width="1150" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="c3" value="&lt;b&gt;Legend&lt;/b&gt;" style="text;html=1;align=left;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1490" y="20" width="200" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="c4" value="Done" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1490" y="44" width="200" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="c5" value="In progress" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1490" y="70" width="200" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="c6" value="Planned (in OpenPane.md)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1490" y="96" width="200" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="c7" value="Proposed / not yet in plan" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;dashed=1;fontSize=11;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1490" y="122" width="200" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="c8" value="&lt;b style=&quot;font-size:13px&quot;&gt;Phase 1 — Custom RTOS core&lt;/b&gt;&lt;hr&gt;SysTick · stacks · PendSV · SVC launch · round-robin · tick sleep · mutex + semaphore&lt;br&gt;&lt;br&gt;&lt;b&gt;Gate:&lt;/b&gt; 4 tasks concurrent, UART clean, LEDs at correct rates&lt;br&gt;&lt;br&gt;&lt;b&gt;Remaining:&lt;/b&gt; critical sections (BASEPRI), doctest harness + &lt;code&gt;make test&lt;/code&gt;, mutex UART validation, tick the mutex boxes in OpenPane.md (implemented in b49b2b2)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;arcSize=6;align=left;verticalAlign=top;spacingLeft=10;spacingRight=10;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="40" y="120" width="320" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="c9" value="&lt;b style=&quot;font-size:13px&quot;&gt;Phase 2 — E-ink via SPI + DMA&lt;/b&gt;&lt;hr&gt;Pick panel → SPI2 polling → DMA1 S4 → display driver (BUSY) → 2-plane framebuffer → display_task&lt;br&gt;&lt;br&gt;&lt;b&gt;Gate:&lt;/b&gt; image / text drawn by a task while others keep running&lt;br&gt;&lt;br&gt;&lt;b&gt;Panel:&lt;/b&gt; Waveshare 7.5&quot; (B), 800×480 BWR. Use banded rendering: two planes would need 96 KB. BUSY is active-low." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;arcSize=6;align=left;verticalAlign=top;spacingLeft=10;spacingRight=10;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="410" y="120" width="320" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="c10" value="&lt;b style=&quot;font-size:13px&quot;&gt;Phase 3 — WiFi (ESP8266)&lt;/b&gt;&lt;hr&gt;USART1 + IRQ ring buffer → AT engine → WiFi manager (reconnect, backoff) → secrets.h&lt;br&gt;&lt;br&gt;&lt;b&gt;Gate:&lt;/b&gt; joins WiFi, resolves DNS / pings&lt;br&gt;&lt;br&gt;&lt;b&gt;Note:&lt;/b&gt; make net_task the single owner of the module" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;arcSize=6;align=left;verticalAlign=top;spacingLeft=10;spacingRight=10;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="780" y="120" width="320" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="c11" value="&lt;b style=&quot;font-size:13px&quot;&gt;Phase 4 — Weather on display&lt;/b&gt;&lt;hr&gt;HTTP GET → JSON parser → fonts → render_weather → periodic refresh&lt;br&gt;&lt;br&gt;&lt;b&gt;Gate:&lt;/b&gt; weather visible, auto-refresh every N min, stable 30+ min&lt;br&gt;&lt;br&gt;&lt;b&gt;Note:&lt;/b&gt; refresh only if data changed, and no more often than every 180 s (≈ 26 s per full refresh)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;arcSize=6;align=left;verticalAlign=top;spacingLeft=10;spacingRight=10;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="1150" y="120" width="320" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="c12" value="&lt;b style=&quot;font-size:13px&quot;&gt;Phase 4b — Widgets &amp; screens (suggested)&lt;/b&gt;&lt;hr&gt;Screen manager, todo + clock / calendar widgets, status bar, buttons → page change, SNTP time, server image mode (option C), config pushed over MQTT/HTTP&lt;br&gt;&lt;br&gt;&lt;b&gt;Gate:&lt;/b&gt; 3+ screens, switch by button; change a screen from the server without reflashing" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;dashed=1;fontSize=11;arcSize=6;align=left;verticalAlign=top;spacingLeft=10;spacingRight=10;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="40" y="410" width="320" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="c13" value="&lt;b style=&quot;font-size:13px&quot;&gt;Phase 5 — MQTT + backend&lt;/b&gt;&lt;hr&gt;Sensor (BME280) → MQTT via AT → Mosquitto + Python → dashboard → reconnect / watchdog&lt;br&gt;&lt;br&gt;&lt;b&gt;Gate:&lt;/b&gt; live sensor data on a PC dashboard&lt;br&gt;&lt;br&gt;&lt;b&gt;Suggestion:&lt;/b&gt; put MQTT &lt;i&gt;command&lt;/i&gt; topics (refresh, config) ahead of the sensor work" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;arcSize=6;align=left;verticalAlign=top;spacingLeft=10;spacingRight=10;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="410" y="410" width="320" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="c14" value="&lt;b style=&quot;font-size:13px&quot;&gt;Phase 6 — OTA firmware update&lt;/b&gt;&lt;hr&gt;Flash layout → bootloader A/B → HTTP download to slot B → MQTT trigger → IWDG + rollback&lt;br&gt;&lt;br&gt;&lt;b&gt;Gate:&lt;/b&gt; push new firmware, device updates itself and recovers from power loss mid-update" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;arcSize=6;align=left;verticalAlign=top;spacingLeft=10;spacingRight=10;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="780" y="410" width="320" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="c15" value="&lt;b style=&quot;font-size:13px&quot;&gt;Phase 7 — Standalone product (suggested)&lt;/b&gt;&lt;hr&gt;Battery + Stop mode / RTC wake-up, power budget, custom PCB or perfboard, enclosure / frame, WiFi provisioning (no recompile to change SSID)&lt;br&gt;&lt;br&gt;&lt;b&gt;Gate:&lt;/b&gt; runs for weeks on battery, set up without a laptop" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;dashed=1;fontSize=11;arcSize=6;align=left;verticalAlign=top;spacingLeft=10;spacingRight=10;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="1150" y="410" width="320" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="c16" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;" edge="1" parent="1" source="c8" target="c9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c17" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;" edge="1" parent="1" source="c9" target="c10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c18" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;" edge="1" parent="1" source="c10" target="c11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c19" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;" edge="1" parent="1" source="c12" target="c13">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c20" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;" edge="1" parent="1" source="c13" target="c14">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c21" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;" edge="1" parent="1" source="c14" target="c15">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c22" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#555555;" edge="1" parent="1" source="c11" target="c12">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1310" y="375" />
+              <mxPoint x="200" y="375" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c23" value="&lt;b&gt;History&lt;/b&gt;&lt;br&gt;Started on a Raspberry Pi Pico, then moved to NUCLEO-F446RE to learn bare-metal STM32 (no HAL / CubeMX) and to build an RTOS from scratch." style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#fff9c4;strokeColor=#c9b458;align=left;spacingLeft=8;spacingRight=8;verticalAlign=top;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="40" y="670" width="520" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="c24" value="&lt;b&gt;Next up (this week)&lt;/b&gt;&lt;br&gt;1. Finish Phase 1 leftovers (critical sections, tests, mutex validation)&lt;br&gt;2. Get the init sequence from Waveshare's EPD_7in5b_V2 code + V2 spec PDF&lt;br&gt;3. Decide the rendering option (page 5)" style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#fff9c4;strokeColor=#c9b458;align=left;spacingLeft=8;spacingRight=8;verticalAlign=top;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="600" y="670" width="560" height="80" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
