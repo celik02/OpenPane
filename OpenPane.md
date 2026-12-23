@@ -88,38 +88,38 @@
 
 ### Layer 1 — SPI Peripheral Init (Polling Mode)
 
-* [ ] Enable SPI peripheral clock via RCC register
-* [ ] Configure GPIO pins for AF mode (MOSI, SCK, CS) via direct register writes
-* [ ] Configure SPI CR1: master mode, correct CPOL/CPHA, baud rate
-* [ ] Implement `spi_transfer_byte()` with polling on TXE and BSY flags
-* [ ] Send display init sequence in polling mode
+* [X] Enable SPI peripheral clock via RCC register
+* [X] Configure GPIO pins for AF mode (MOSI, SCK, CS) via direct register writes
+* [X] Configure SPI CR1: master mode, correct CPOL/CPHA, baud rate
+* [X] Implement `spi_transfer_byte()` with polling on TXE and BSY flags
+* [X] Send display init sequence in polling mode
 * [ ] **Validate:** Logic analyzer confirms correct init sequence bytes on SPI pins
 
 ### Layer 2 — DMA Transfer
 
-* [ ] Identify SPI TX DMA stream/channel from RM0390 DMA request mapping table
-* [ ] Configure DMA stream: memory-to-peripheral, byte width, memory increment
-* [ ] Set DMA source = framebuffer, destination = `&SPI->DR`, NDTR = buffer size
-* [ ] Enable DMA Transfer Complete interrupt
-* [ ] Implement `dma_transfer_complete_handler` — posts flag/semaphore for display task
-* [ ] Disable then re-enable DMA stream for each new transfer
+* [X] Identify SPI TX DMA stream/channel from RM0390 DMA request mapping table
+* [X] Configure DMA stream: memory-to-peripheral, byte width, memory increment
+* [X] Set DMA source = framebuffer, destination = `&SPI->DR`, NDTR = buffer size
+* [X] Enable DMA Transfer Complete interrupt
+* [X] Implement `dma_transfer_complete_handler` — posts flag/semaphore for display task
+* [X] Disable then re-enable DMA stream for each new transfer
 * [ ] **Validate:** Logic analyzer confirms DMA transfer; CPU free during transfer
 
 ### Layer 3 — Display Driver
 
-* [ ] Identify display controller and obtain datasheet
-* [ ] Implement `display_init()` — reset sequence, init commands, wait on BUSY pin
-* [ ] Implement `display_write_framebuffer()` — kicks off DMA transfer
-* [ ] Implement `display_refresh()` — sends refresh command
-* [ ] Define framebuffer as 1-bit per pixel array sized for display resolution
-* [ ] Implement `draw_pixel()` and `draw_text()` primitives
+* [X] Identify display controller and obtain datasheet — Waveshare 7.5" (B) V2, UC8179-class
+* [X] Implement `display_init()` — reset sequence, init commands, wait on BUSY pin
+* [X] Implement `display_write_framebuffer()` — kicks off DMA transfer
+* [X] Implement `display_refresh()` — sends refresh command
+* [X] Define framebuffer as 1-bit per pixel array sized for display resolution — banded: 2 × 6000 B ping-pong (docs/phase2-display.md §5)
+* [X] Implement `draw_pixel()` and `draw_text()` primitives
 * [ ] **Validate:** Static image or text visible on display
 
 ### Layer 4 — RTOS Integration
 
-* [ ] Implement `display_task` — waits on semaphore, copies pending framebuffer, triggers transfer
-* [ ] Producer tasks write to pending framebuffer and post semaphore
-* [ ] Protect framebuffer access with Phase 1 mutex
+* [X] Implement `display_task` — waits on semaphore, copies pending framebuffer, triggers transfer
+* [X] Producer tasks write to pending framebuffer and post semaphore
+* [X] Protect framebuffer access with Phase 1 mutex — model is mutex-protected and snapshotted in `Scene::prepare()`; band buffers are owned by display_task
 * [ ] **Validate:** UART and LED tasks still running at correct frequency during display refresh
 
 ### Phase 2 Debugging Checklist

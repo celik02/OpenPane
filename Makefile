@@ -26,10 +26,22 @@ src/syscalls.cpp
 # Register-level peripheral drivers
 CXX_SOURCES += \
 src/drivers/clock.cpp \
-src/drivers/usart2.cpp
+src/drivers/usart2.cpp \
+src/drivers/spi2.cpp \
+src/drivers/epd7in5b.cpp
+
+# Services (tasks that own a peripheral)
+CXX_SOURCES += \
+src/display/display.cpp
 
 # Portable logic shared with the host unit tests (lib/*.cpp)
-LIB_SOURCES =
+LIB_SOURCES = \
+lib/graphics.cpp \
+lib/ui/demo_screen.cpp \
+lib/fonts/mono14.cpp \
+lib/fonts/mono20.cpp \
+lib/fonts/mono28b.cpp \
+lib/fonts/mono64b.cpp
 CXX_SOURCES += $(LIB_SOURCES)
 
 ASM_SOURCES = startup/startup_stm32f446xx.s
@@ -163,7 +175,20 @@ $(TEST_BUILD)/run_tests: $(TEST_SOURCES) $(wildcard lib/*.hpp) $(wildcard $(TEST
 $(TEST_BUILD):
 	mkdir -p $@
 
-.PHONY: all clean flash test
+######################################
+# Screen preview on the PC
+#
+#   make preview   → build/preview.ppm
+#
+# Renders lib/ui screens through the same band loop as the firmware.
+######################################
+preview: $(TEST_BUILD)/preview
+	$(TEST_BUILD)/preview $(BUILD_DIR)/preview.ppm
+
+$(TEST_BUILD)/preview: tools/preview.cpp $(LIB_SOURCES) $(wildcard lib/*.hpp lib/*/*.hpp) | $(TEST_BUILD)
+	$(HOST_CXX) -std=c++17 -O1 -Wall -I$(ROOT)/lib tools/preview.cpp $(LIB_SOURCES) -o $@
+
+.PHONY: all clean flash test preview
 
 flash: $(BUILD_DIR)/$(TARGET).elf
 	openocd -f interface/stlink.cfg -f target/stm32f4x.cfg \
