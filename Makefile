@@ -28,11 +28,14 @@ CXX_SOURCES += \
 src/drivers/clock.cpp \
 src/drivers/usart2.cpp \
 src/drivers/spi2.cpp \
-src/drivers/epd7in5b.cpp
+src/drivers/epd7in5b.cpp \
+src/drivers/usart1.cpp
 
 # Services (tasks that own a peripheral)
 CXX_SOURCES += \
-src/display/display.cpp
+src/display/display.cpp \
+src/net/esp8266.cpp \
+src/net/net_task.cpp
 
 # Portable logic shared with the host unit tests (lib/*.cpp)
 LIB_SOURCES = \
@@ -41,7 +44,9 @@ lib/ui/demo_screen.cpp \
 lib/fonts/mono14.cpp \
 lib/fonts/mono20.cpp \
 lib/fonts/mono28b.cpp \
-lib/fonts/mono64b.cpp
+lib/fonts/mono64b.cpp \
+lib/net/at_engine.cpp \
+lib/net/esp_at.cpp
 CXX_SOURCES += $(LIB_SOURCES)
 
 ASM_SOURCES = startup/startup_stm32f446xx.s

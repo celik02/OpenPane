@@ -24,7 +24,7 @@ static uint8_t red_plane[panel::PLANE_BYTES];
 int main(int argc, char **argv)
 {
     const char *out = argc > 1 ? argv[1] : "build/preview.ppm";
-    DemoModel model{3725, 42};
+    DemoModel model{3725, 42, "WiFi 192.168.1.42  ping 18ms"};
 
     uint8_t band[panel::BAND_BYTES];
     for (Plane p : {Plane::BW, Plane::RED}) {

@@ -10,6 +10,7 @@
 struct DemoModel {
     uint32_t uptime_s;
     uint32_t frame;
+    char     wifi[48];     /* one-line WiFi summary, e.g. "WiFi 192.168.1.7" */
 };
 
 void draw_demo_screen(Canvas &c, const DemoModel &m);

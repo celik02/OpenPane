@@ -140,26 +140,26 @@
 
 ### Layer 1 — UART Communication with Module
 
-* [ ] Configure second UART (UART1 or UART3) for ESP8266 at 115200 baud
-* [ ] Implement interrupt-driven or DMA RX into a ring buffer
-* [ ] Implement `uart_send_string()` using DMA TX
-* [ ] Implement `uart_readline()` — reads until `\r\n` or timeout
+* [X] Configure second UART (UART1 or UART3) for ESP8266 at 115200 baud — USART1, PA9/PA10
+* [X] Implement interrupt-driven or DMA RX into a ring buffer
+* [X] Implement `uart_send_string()` using DMA TX
+* [X] Implement `uart_readline()` — reads until `\r\n` or timeout — `LineReader` + `AtEngine` (lib/net/at_engine.*)
 * [ ] **Validate:** Send `AT\r\n`, receive `OK`
 
 ### Layer 2 — AT Command Parser
 
-* [ ] Implement `at_send_command(cmd, expected_response, timeout_ms) -> bool`
-* [ ] Implement response parser for `OK`, `ERROR`, `FAIL`, custom strings
-* [ ] Implement multi-line response state machine
-* [ ] Implement key AT commands: `AT`, `AT+RST`, `AT+CWMODE=1`, `AT+CWJAP`, `AT+CIFSR`, `AT+PING`
+* [X] Implement `at_send_command(cmd, expected_response, timeout_ms) -> bool`
+* [X] Implement response parser for `OK`, `ERROR`, `FAIL`, custom strings
+* [X] Implement multi-line response state machine
+* [X] Implement key AT commands: `AT`, `AT+RST`, `AT+CWMODE=1`, `AT+CWJAP`, `AT+CIFSR`, `AT+PING`
 * [ ] **Validate:** IP address printed over UART2 to PC; device visible on router
 
 ### Layer 3 — WiFi Task
 
-* [ ] Implement `wifi_task` — init module, connect to AP, maintain connection state
-* [ ] Implement reconnect logic with exponential backoff
-* [ ] Expose `wifi_is_connected()` status via mutex-protected shared state
-* [ ] Store WiFi credentials in `secrets.h` (gitignored), not hardcoded
+* [X] Implement `wifi_task` — init module, connect to AP, maintain connection state
+* [X] Implement reconnect logic with exponential backoff
+* [X] Expose `wifi_is_connected()` status via mutex-protected shared state
+* [X] Store WiFi credentials in `secrets.h` (gitignored), not hardcoded
 * [ ] **Validate:** WiFi task connects at boot; UART prints connection status; LED indicates connected
 
 ### Phase 3 Debugging Checklist

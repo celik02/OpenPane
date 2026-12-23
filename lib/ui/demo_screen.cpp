@@ -45,6 +45,7 @@ void draw_demo_screen(Canvas &c, const DemoModel &m)
     /* Footer. */
     c.hline(0, 430, W, Color::BLACK);
     c.text(20, 444, "800x480 BWR - 8 bands x 60 rows - ping-pong DMA", mono14, Color::BLACK);
+    c.text_aligned(W - 20, 440, m.wifi, mono20, Color::BLACK, Align::RIGHT);
 
     /* Border to check that nothing is off by one at the screen edges. */
     c.rect(0, 0, W, panel::HEIGHT, Color::BLACK);
