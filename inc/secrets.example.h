@@ -14,4 +14,8 @@
 #define WIFI_SSID     "your-network"
 #define WIFI_PASSWORD "your-password"
 
+/* Phase 4 — OpenWeatherMap (free key: https://openweathermap.org/api) */
+#define OWM_API_KEY   "your-openweathermap-key"
+#define WEATHER_CITY  "London,GB"
+
 #endif /* SECRETS_H */

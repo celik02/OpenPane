@@ -110,7 +110,52 @@ LineReader::Event AtEngine::next_event(uint32_t deadline)
         LineReader::Event ev = reader_.feed(static_cast<char>(b));
         if (ev != LineReader::Event::NONE)
             return ev;
+        if (b == ':' && try_consume_ipd(deadline))
+            continue;   /* payload swallowed; keep looking for lines */
     }
+}
+
+/* "+IPD,<len>:"           single connection (AT+CIPMUX=0)
+ * "+IPD,<id>,<len>:"      multiple connections (AT+CIPMUX=1)
+ * The payload that follows is binary-safe: it may contain "\r\n", "OK",
+ * anything — so it must be counted out, never parsed as lines. */
+bool AtEngine::try_consume_ipd(uint32_t deadline)
+{
+    const char *l = reader_.line();
+    size_t      n = reader_.length();
+    if (n < 7 || strncmp(l, "+IPD,", 5) != 0 || l[n - 1] != ':')
+        return false;
+
+    /* The length is the last comma-separated field before ':'. */
+    const char *p = l + n - 2;
+    while (p > l + 4 && *p != ',')
+        --p;
+    uint32_t len = 0;
+    for (const char *q = p + 1; q < l + n - 1; ++q) {
+        if (*q < '0' || *q > '9')
+            return false;
+        len = len * 10 + static_cast<uint32_t>(*q - '0');
+    }
+    reader_.reset();
+
+    uint8_t chunk[64];
+    size_t  used = 0;
+    while (len > 0) {
+        uint32_t left = remaining(deadline);
+        int b = left ? t_.read_byte(left) : -1;
+        if (b < 0)
+            break;   /* timed out mid-payload; deliver what we have */
+        chunk[used++] = static_cast<uint8_t>(b);
+        --len;
+        if (used == sizeof chunk || len == 0) {
+            if (ipd_)
+                ipd_(chunk, used, ipd_ctx_);
+            used = 0;
+        }
+    }
+    if (used && ipd_)
+        ipd_(chunk, used, ipd_ctx_);
+    return true;
 }
 
 AtStatus AtEngine::command(const char *cmd, uint32_t timeout_ms,

@@ -180,33 +180,33 @@
 
 ### Layer 1 — HTTP GET (Plain HTTP)
 
-* [ ] Implement TCP connection via AT commands (`AT+CIPSTART`)
-* [ ] Implement `AT+CIPSEND` with correct HTTP GET request string
-* [ ] Parse `+IPD,<len>:` prefix from ESP8266 response
-* [ ] Store raw HTTP response in static buffer
+* [X] Implement TCP connection via AT commands (`AT+CIPSTART`)
+* [X] Implement `AT+CIPSEND` with correct HTTP GET request string
+* [X] Parse `+IPD,<len>:` prefix from ESP8266 response
+* [X] Store raw HTTP response in static buffer
 * [ ] **Validate:** Raw HTTP response with JSON body printed to UART
 
 ### Layer 2 — JSON Parser
 
-* [ ] Implement `find_json_string(json, key, out, max)`
-* [ ] Implement `find_json_number(json, key, out)`
-* [ ] Extract fields: `name`, `main.temp`, `main.humidity`, `weather[0].description`, `wind.speed`
-* [ ] Use integer arithmetic (temp * 10) — avoid float
+* [X] Implement `find_json_string(json, key, out, max)`
+* [X] Implement `find_json_number(json, key, out)`
+* [X] Extract fields: `name`, `main.temp`, `main.humidity`, `weather[0].description`, `wind.speed`
+* [X] Use integer arithmetic (temp * 10) — avoid float
 * [ ] **Validate:** Each parsed field printed over UART and matches website values
 
 ### Layer 3 — Display Layout
 
-* [ ] Embed bitmap font as `const uint8_t[]` in flash
-* [ ] Implement `render_weather()` — fills framebuffer from `WeatherData` struct
-* [ ] Define layout positions for city, temp, description, humidity, wind, update time
+* [X] Embed bitmap font as `const uint8_t[]` in flash
+* [X] Implement `render_weather()` — fills framebuffer from `WeatherData` struct
+* [X] Define layout positions for city, temp, description, humidity, wind, update time
 * [ ] **Validate:** All fields visible on display, no overflow
 
 ### Layer 4 — Periodic Refresh
 
-* [ ] Implement `task_delay()` for sleeping tasks (ticks-based)
-* [ ] `http_task` sleeps N minutes between fetches
-* [ ] Update shared `WeatherData` struct (mutex-protected), wake display task
-* [ ] Only refresh display if data has changed
+* [X] Implement `task_delay()` for sleeping tasks (ticks-based) — since Phase 1
+* [X] `http_task` sleeps N minutes between fetches
+* [X] Update shared `WeatherData` struct (mutex-protected), wake display task
+* [X] Only refresh display if data has changed
 * [ ] **Validate:** Periodic refresh runs without stalling other tasks; stable after 30+ minutes
 
 ### Phase 4 Debugging Checklist

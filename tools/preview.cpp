@@ -1,7 +1,8 @@
 /* ---------------------------------------------------------------------------
  * preview.cpp — render a UI screen on the PC, exactly as the firmware does.
  *
- *   make preview          → build/preview.ppm  (open with Preview / GIMP)
+ *   make preview   → build/preview-*.ppm  (open with Preview / GIMP)
+ *   build/host-tests/preview <demo|weather|offline> <out.ppm>
  *
  * It runs the same band loop as display_task: for each plane and each band,
  * clear a 6 KB buffer, call the scene function, then copy the band into a
@@ -17,14 +18,37 @@
 #include <initializer_list>
 #include "graphics.hpp"
 #include "ui/demo_screen.hpp"
+#include "ui/weather_screen.hpp"
 
 static uint8_t bw_plane[panel::PLANE_BYTES];
 static uint8_t red_plane[panel::PLANE_BYTES];
 
+static void draw(Canvas &c, const char *screen)
+{
+    static DemoModel demo{3725, 42, "WiFi 192.168.1.42  ping 18ms"};
+    static WeatherScreenModel weather = [] {
+        WeatherScreenModel m{};
+        m.weather = {true, "Berlin", -5, -31, -10, 9, 93, 1012, 46, "light rain", "10d",
+                     1734876000, 3600};
+        snprintf(m.status, sizeof m.status, "WiFi 192.168.1.42");
+        snprintf(m.updated, sizeof m.updated, "updated 15:00");
+        return m;
+    }();
+    static WeatherScreenModel offline = [] {
+        WeatherScreenModel m{};
+        snprintf(m.status, sizeof m.status, "WiFi joining...");
+        return m;
+    }();
+
+    if (strcmp(screen, "weather") == 0)      draw_weather_screen(c, weather);
+    else if (strcmp(screen, "offline") == 0) draw_weather_screen(c, offline);
+    else                                     draw_demo_screen(c, demo);
+}
+
 int main(int argc, char **argv)
 {
-    const char *out = argc > 1 ? argv[1] : "build/preview.ppm";
-    DemoModel model{3725, 42, "WiFi 192.168.1.42  ping 18ms"};
+    const char *screen = argc > 1 ? argv[1] : "demo";
+    const char *out    = argc > 2 ? argv[2] : "build/preview.ppm";
 
     uint8_t band[panel::BAND_BYTES];
     for (Plane p : {Plane::BW, Plane::RED}) {
@@ -32,7 +56,7 @@ int main(int argc, char **argv)
         for (int b = 0; b < panel::BAND_COUNT; ++b) {
             Canvas c(band, b * panel::BAND_ROWS, panel::BAND_ROWS, p);
             c.clear();
-            draw_demo_screen(c, model);
+            draw(c, screen);
             memcpy(dst + b * panel::BAND_BYTES, band, panel::BAND_BYTES);
         }
     }

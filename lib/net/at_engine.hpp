@@ -25,6 +25,9 @@
  *                 → tests:    a scripted fake ESP8266
  *   LineReader    bytes → complete lines ('\r\n' stripped), plus the bare
  *                 '>' prompt that AT+CIPSEND prints without a newline
+ *   +IPD mode     "+IPD,<len>:" is followed by <len> RAW bytes with no
+ *                 line ending; the engine switches to counting bytes and
+ *                 feeds them to an IpdSink (Phase 4, HTTP)
  *   at_classify   line text → AtLine kind
  *   AtEngine      command(): send, collect lines until final, apply timeout
  *
@@ -98,12 +101,18 @@ const char *at_status_name(AtStatus s);
 class AtEngine {
 public:
     using LineHandler = void (*)(const char *line, AtLine kind, void *ctx);
+    /* Receives raw network payload from "+IPD,<len>:<payload>" in chunks. */
+    using IpdSink     = void (*)(const uint8_t *data, size_t len, void *ctx);
 
     explicit AtEngine(AtTransport &t) : t_(t) {}
 
     /* Asynchronous lines (WIFI DISCONNECT, CLOSED, +IPD …) go here, both
      * while a command runs and from poll(). */
     void set_urc_handler(LineHandler h, void *ctx) { urc_ = h; urc_ctx_ = ctx; }
+
+    /* Where +IPD payload bytes go (Phase 4). Without a sink they are
+     * read and discarded, so they can never be mistaken for AT lines. */
+    void set_ipd_sink(IpdSink s, void *ctx) { ipd_ = s; ipd_ctx_ = ctx; }
 
     /* Send `cmd` + "\r\n" and wait for its final result line.
      * Every non-final line of the response is passed to on_line (if set).
@@ -134,11 +143,16 @@ protected:
      * passes (then NONE). */
     LineReader::Event next_event(uint32_t deadline);
     uint32_t          remaining(uint32_t deadline);
+    /* If the partial line is a complete "+IPD,…:" header, read the payload
+     * that follows and hand it to the sink. Returns true if it did. */
+    bool              try_consume_ipd(uint32_t deadline);
 
     AtTransport &t_;
     LineReader   reader_;
     LineHandler  urc_     = nullptr;
     void        *urc_ctx_ = nullptr;
+    IpdSink      ipd_     = nullptr;
+    void        *ipd_ctx_ = nullptr;
 
     void dispatch_urc(const char *line, AtLine kind)
     {

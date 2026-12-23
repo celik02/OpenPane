@@ -35,7 +35,9 @@ src/drivers/usart1.cpp
 CXX_SOURCES += \
 src/display/display.cpp \
 src/net/esp8266.cpp \
-src/net/net_task.cpp
+src/net/net_task.cpp \
+src/app/content.cpp \
+src/app/weather_app.cpp
 
 # Portable logic shared with the host unit tests (lib/*.cpp)
 LIB_SOURCES = \
@@ -46,7 +48,12 @@ lib/fonts/mono20.cpp \
 lib/fonts/mono28b.cpp \
 lib/fonts/mono64b.cpp \
 lib/net/at_engine.cpp \
-lib/net/esp_at.cpp
+lib/net/esp_at.cpp \
+lib/net/http.cpp \
+lib/net/http_client.cpp \
+lib/json.cpp \
+lib/weather.cpp \
+lib/ui/weather_screen.cpp
 CXX_SOURCES += $(LIB_SOURCES)
 
 ASM_SOURCES = startup/startup_stm32f446xx.s
@@ -183,12 +190,14 @@ $(TEST_BUILD):
 ######################################
 # Screen preview on the PC
 #
-#   make preview   → build/preview.ppm
+#   make preview   → build/preview-{demo,weather,offline}.ppm
 #
 # Renders lib/ui screens through the same band loop as the firmware.
 ######################################
 preview: $(TEST_BUILD)/preview
-	$(TEST_BUILD)/preview $(BUILD_DIR)/preview.ppm
+	$(TEST_BUILD)/preview demo $(BUILD_DIR)/preview-demo.ppm
+	$(TEST_BUILD)/preview weather $(BUILD_DIR)/preview-weather.ppm
+	$(TEST_BUILD)/preview offline $(BUILD_DIR)/preview-offline.ppm
 
 $(TEST_BUILD)/preview: tools/preview.cpp $(LIB_SOURCES) $(wildcard lib/*.hpp lib/*/*.hpp) | $(TEST_BUILD)
 	$(HOST_CXX) -std=c++17 -O1 -Wall -I$(ROOT)/lib tools/preview.cpp $(LIB_SOURCES) -o $@

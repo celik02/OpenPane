@@ -1,5 +1,8 @@
 /* ---------------------------------------------------------------------------
- * net_task.cpp — owns the ESP8266. Phase 3: join WiFi and stay joined.
+ * net_task.cpp — owns the ESP8266.
+ *   Phase 3: join WiFi and stay joined.
+ *   Phase 4: while connected, GET the weather every WEATHER_REFRESH_MS and
+ *            publish it to the ContentModel.
  *
  * State machine:
  *
@@ -20,10 +23,14 @@
 #include "net/wifi.hpp"
 #include "net/esp8266.hpp"
 #include "net/esp_at.hpp"
+#include "net/http_client.hpp"
+#include "app/content.hpp"
+#include "weather.hpp"
 #include "backoff.hpp"
 #include "logger.hpp"
 #include "rtos.hpp"
 #include "sync.hpp"
+#include <stdio.h>
 #include <string.h>
 
 #if __has_include("secrets.h")
@@ -32,6 +39,11 @@
 #warning "inc/secrets.h not found — using inc/secrets.example.h (copy and edit it)"
 #include "secrets.example.h"
 #endif
+
+#ifndef WEATHER_REFRESH_MS
+#define WEATHER_REFRESH_MS (10U * 60U * 1000U)   /* OWM updates ~every 10 min */
+#endif
+static constexpr const char *WEATHER_HOST = "api.openweathermap.org";
 
 /* ---- Shared status -------------------------------------------------------*/
 
@@ -118,7 +130,8 @@ static bool module_reset(void)
     }
     return cmd("ATE0", 1000) == AtStatus::OK            /* no echo                    */
         && cmd("AT+CWMODE=1", 2000) == AtStatus::OK     /* station mode               */
-        && cmd("AT+CWAUTOCONN=0", 2000) == AtStatus::OK; /* we decide when to join   */
+        && cmd("AT+CWAUTOCONN=0", 2000) == AtStatus::OK  /* we decide when to join   */
+        && cmd("AT+CIPMUX=0", 2000) == AtStatus::OK;     /* one TCP link at a time  */
 }
 
 static void collect_ip(const char *line, AtLine, void *ctx)
@@ -198,6 +211,50 @@ static bool still_connected(void)
     return st != 5;            /* 5 = station not connected to an AP   */
 }
 
+/* ---- Weather (Phase 4) ---------------------------------------------------*/
+
+static char http_body[2048];   /* OWM replies are ~500-700 bytes */
+
+static void fetch_weather(void)
+{
+    char path[192];
+    if (!weather_owm_path(path, sizeof path, WEATHER_CITY, OWM_API_KEY)) {
+        content_set_error("weather path too long");
+        return;
+    }
+
+    HttpResponse resp(http_body, sizeof http_body);
+    uint32_t  t0  = kernel_ticks();
+    HttpError err = http_get(at, WEATHER_HOST, 80, path, resp, 15000);
+    log_printf("[net] GET %s -> %s, HTTP %d, %u bytes, %lu ms\r\n", WEATHER_HOST,
+               http_error_name(err), resp.status(), static_cast<unsigned>(resp.body_len()),
+               kernel_ticks() - t0);
+
+    if (err != HttpError::NONE) {
+        content_set_error(http_error_name(err));
+        return;
+    }
+    /* Phase 4 Layer 1 validation: show the raw JSON (first 300 chars). */
+    log_printf("[net] body: %.300s\r\n", resp.body());
+
+    if (resp.status() != 200) {
+        char msg[32];
+        snprintf(msg, sizeof msg, "weather HTTP %d", resp.status());   /* 401 = bad API key */
+        content_set_error(msg);
+        return;
+    }
+
+    WeatherData w;
+    if (!weather_parse_owm(resp.body(), &w)) {
+        content_set_error("weather JSON parse failed");
+        return;
+    }
+    char t[12];
+    log_printf("[net] %s: %s C, %ld%%, %s\r\n", w.city, format_c10(t, sizeof t, w.temp_c10),
+               static_cast<long>(w.humidity), w.description);
+    content_set_weather(w);
+}
+
 /* ---- Task ----------------------------------------------------------------*/
 
 void net_task(void *)
@@ -224,8 +281,14 @@ void net_task(void *)
             backoff.reset();
             fails_in_row = 0;
 
-            /* Connected: check the link every 10 s, handle URCs meanwhile. */
+            /* Connected: fetch weather when due, otherwise check the link
+             * every 10 s and handle URCs meanwhile. */
+            uint32_t next_fetch = kernel_ticks();     /* fetch right away */
             while (true) {
+                if (tick_reached(kernel_ticks(), next_fetch)) {
+                    fetch_weather();
+                    next_fetch = kernel_ticks() + WEATHER_REFRESH_MS;
+                }
                 at.poll(10000);
                 if (!still_connected())
                     break;

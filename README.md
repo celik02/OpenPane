@@ -79,6 +79,7 @@ everything earlier ones do.
 | `phase1/rtos-complete` | RTOS core: critical sections, timed waits, FPU-aware PendSV, test harness | [docs/phase1-rtos.md](docs/phase1-rtos.md) |
 | `phase2/display` | SPI2 + DMA, Waveshare 7.5" (B) driver, banded graphics, fonts, display task | [docs/phase2-display.md](docs/phase2-display.md) |
 | `phase3/wifi` | USART1 IRQ ring buffer + DMA TX, AT engine, ESP8266 WiFi manager with backoff | [docs/phase3-wifi.md](docs/phase3-wifi.md) |
+| `phase4/weather` | HTTP over AT (+IPD), streaming HTTP parser, JSON paths, weather screen, change-only refresh | [docs/phase4-weather.md](docs/phase4-weather.md) |
 
 Build and test instructions for every branch: [docs/building.md](docs/building.md).
 

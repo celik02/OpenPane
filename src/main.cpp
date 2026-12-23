@@ -1,15 +1,17 @@
 /* ---------------------------------------------------------------------------
- * main.cpp — Phase 3 demo application.
+ * main.cpp — Phase 4 application: weather on the e-paper display.
  *
  *   status    every 1 s: tick count, idle wake-ups, WiFi state, free stack
  *   blink     LD2: fast blink (100 ms) = no WiFi, slow (1 s) = connected
  *   display   owns SPI2 + the e-paper panel (src/display/display.cpp)
  *   net       owns USART1 + the ESP8266 (src/net/net_task.cpp)
- *   app       updates the demo model and requests a refresh every
- *             DISPLAY_MIN_REFRESH_MS
+ *   app       waits for new content, refreshes the panel only on change
+ *             (src/app/weather_app.cpp)
  *
- * Phase 3 validation gate: at boot the net task joins WiFi, prints its IP,
- * a ping time to 8.8.8.8 and a DNS lookup; LD2 switches to a slow blink.
+ * Data flow:  net_task ─HTTP/JSON─► ContentModel ─sem─► app_task ─► display
+ *
+ * Phase 4 validation gate: current weather visible on the display and
+ * refreshed automatically every WEATHER_REFRESH_MS (10 min) when it changes.
  * ------------------------------------------------------------------------- */
 
 #include "stm32f4xx.h"
@@ -19,7 +21,6 @@
 #include "drivers/clock.hpp"
 #include "drivers/usart2.hpp"
 #include "display/display.hpp"
-#include "ui/demo_screen.hpp"
 #include "net/wifi.hpp"
 #include "drivers/usart1.hpp"
 #include <stdio.h>
@@ -55,42 +56,7 @@ static void blink_task(void *)
     }
 }
 
-/* The app's shared model. In later phases the network task writes it;
- * here the app task itself bumps the counters. */
-static Mutex     model_mutex;
-static DemoModel model;
-
-class DemoScene : public Scene {
-public:
-    void prepare() override
-    {
-        LockGuard g(model_mutex);
-        snap_ = model;                 /* one consistent copy per frame */
-    }
-    void draw(Canvas &c) override { draw_demo_screen(c, snap_); }
-private:
-    DemoModel snap_{};
-};
-static DemoScene demo_scene;
-
-static void app_task(void *)
-{
-    display_set_scene(&demo_scene);
-    while (true) {
-        {
-            LockGuard g(model_mutex);
-            model.uptime_s = kernel_ticks() / 1000;
-            model.frame    = display_frames_drawn() + 1;
-            WifiStatus w   = wifi_status();
-            if (w.state == WifiState::CONNECTED)
-                snprintf(model.wifi, sizeof model.wifi, "WiFi %s  ping %lums", w.ip, w.ping_ms);
-            else
-                snprintf(model.wifi, sizeof model.wifi, "WiFi %s", wifi_state_name(w.state));
-        }
-        display_request_refresh();
-        task_delay(DISPLAY_MIN_REFRESH_MS);
-    }
-}
+void app_task(void *);   /* src/app/weather_app.cpp */
 
 /* Stacks are plain static arrays: the linker places them in .bss and the
  * build fails if RAM runs out. alignas(8) keeps SP 8-byte aligned (AAPCS).
@@ -98,8 +64,8 @@ static void app_task(void *)
 alignas(8) static uint32_t status_stack[512];
 alignas(8) static uint32_t blink_stack[128];
 alignas(8) static uint32_t display_stack[768];   /* scene drawing + snprintf */
-alignas(8) static uint32_t app_stack[384];
-alignas(8) static uint32_t net_stack[1024];      /* AT lines + snprintf */
+alignas(8) static uint32_t app_stack[512];
+alignas(8) static uint32_t net_stack[1536];      /* AT lines, HTTP request, snprintf */
 
 #define STACK(arr) arr, (sizeof(arr) / sizeof(arr[0]))
 
