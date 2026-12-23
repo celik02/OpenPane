@@ -26,10 +26,12 @@ static uint8_t band_buf[2][panel::BAND_BYTES];
 static Semaphore         sem_refresh(0, 1);   /* binary: coalesces requests */
 static Scene *volatile   current_scene = nullptr;
 static volatile uint32_t frames        = 0;
+static volatile bool     busy          = false;   /* panel powered / refreshing */
 
 void display_set_scene(Scene *scene) { current_scene = scene; }
 void display_request_refresh(void)   { sem_refresh.signal(); }
 uint32_t display_frames_drawn(void)  { return frames; }
+bool     display_is_busy(void)       { return busy; }
 
 static void send_plane(Scene &scene, Plane plane)
 {
@@ -69,7 +71,9 @@ void display_task(void *)
         first = false;
 
         uint32_t t0 = kernel_ticks();
+        busy = true;
         if (!epd_init()) {
+            busy = false;
             log_printf("[display] init failed: BUSY stuck low (check wiring/PWR)\r\n");
             last_refresh = kernel_ticks();
             continue;
@@ -82,6 +86,7 @@ void display_task(void *)
 
         bool ok = epd_refresh();
         epd_sleep();
+        busy = false;
         last_refresh = kernel_ticks();
         frames = frames + 1;
 

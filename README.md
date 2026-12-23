@@ -54,8 +54,9 @@ OpenPane/
 ├── lib/                    # PORTABLE logic: no CMSIS, no registers → unit-tested on the PC
 ├── tests/                  # doctest unit tests for lib/ (`make test`)
 │   └── vendor/doctest.h
+├── bootloader/             # Phase 6: the bootloader (its own small program)
 ├── startup/                # Reset handler + vector table (assembly)
-├── linker/                 # Linker script(s)
+├── linker/                 # Linker scripts: plain app, OTA app (slot A), bootloader
 ├── tools/                  # Host-side scripts (Python)
 ├── docs/                   # Study notes: one document per phase + references
 └── Makefile
@@ -81,6 +82,7 @@ everything earlier ones do.
 | `phase3/wifi` | USART1 IRQ ring buffer + DMA TX, AT engine, ESP8266 WiFi manager with backoff | [docs/phase3-wifi.md](docs/phase3-wifi.md) |
 | `phase4/weather` | HTTP over AT (+IPD), streaming HTTP parser, JSON paths, weather screen, change-only refresh | [docs/phase4-weather.md](docs/phase4-weather.md) |
 | `phase5/mqtt` | BME280 over I2C (+ internal sensor fallback), MQTT via ESP-AT, commands, watchdog, Python backend | [docs/phase5-mqtt.md](docs/phase5-mqtt.md) |
+| `phase6/ota` | Flash driver, bootloader, A/B slots (copy B→A), image header + CRC, streaming HTTP download, MQTT trigger, IWDG | [docs/phase6-ota.md](docs/phase6-ota.md) |
 
 Build and test instructions for every branch: [docs/building.md](docs/building.md).
 

@@ -271,53 +271,53 @@
 
 ### Layer 1 — Flash Layout and Linker Scripts
 
-* [ ] Map STM32F446 flash sectors from RM0390 Table 4 (sectors are non-uniform)
-* [ ] Write `bootloader.ld`, `app_slot_a.ld`, `app_slot_b.ld` with correct `FLASH ORIGIN` and `LENGTH`
-* [ ] Define `OtaMetadata` struct at fixed flash address (magic, addr, size, crc32, version)
-* [ ] Place `FirmwareHeader` struct in dedicated `.fw_header` section via linker
-* [ ] Write post-build Python script to patch `size` and `crc32` into binary after linking
-* [ ] **Validate:** `arm-none-eabi-objdump -h` confirms correct load addresses, no slot overlap
+* [x] Map STM32F446 flash sectors from RM0390 Table 4 (sectors are non-uniform)
+* [x] Write `bootloader.ld`, `app_slot_a.ld`, `app_slot_b.ld` with correct `FLASH ORIGIN` and `LENGTH` *(no `app_slot_b.ld`: slot B is copied, never executed — docs/phase6-ota.md §2)*
+* [x] Define `OtaMetadata` struct at fixed flash address (magic, addr, size, crc32, version)
+* [x] Place `FirmwareHeader` struct in dedicated `.fw_header` section via linker
+* [x] Write post-build Python script to patch `size` and `crc32` into binary after linking
+* [x] **Validate:** `arm-none-eabi-objdump -h` confirms correct load addresses, no slot overlap
 
 ### Layer 2 — Bootloader A/B Slot Awareness
 
-* [ ] Read `OtaMetadata` at bootloader startup
-* [ ] If magic valid: verify CRC32 of Slot B → erase Slot A → copy Slot B → Slot A → clear metadata → reboot
-* [ ] If CRC fails: clear metadata, log error over UART, boot Slot A
-* [ ] If no update pending: boot Slot A directly
+* [x] Read `OtaMetadata` at bootloader startup
+* [x] If magic valid: verify CRC32 of Slot B → erase Slot A → copy Slot B → Slot A → clear metadata → reboot
+* [x] If CRC fails: clear metadata, log error over UART, boot Slot A
+* [x] If no update pending: boot Slot A directly
 * [ ] **Validate:** Manually flash known-good image to Slot B, trigger metadata via GDB, confirm bootloader applies update
 
 ### Layer 3 — HTTP Firmware Download in RTOS
 
-* [ ] Implement `ota_task` — waits on semaphore from `mqtt_task`
-* [ ] HTTP GET for `firmware_vN.bin` from local server
-* [ ] Streaming flash write: buffer incoming bytes → write 32-bit words to Slot B
-* [ ] After full download: write `OtaMetadata` to metadata sector
-* [ ] Set graceful reboot flag (do not reboot mid-operation)
+* [x] Implement `ota_task` — waits on semaphore from `mqtt_task` *(runs inside net_task, the single ESP8266 owner — §6)*
+* [x] HTTP GET for `firmware_vN.bin` from local server
+* [x] Streaming flash write: buffer incoming bytes → write 32-bit words to Slot B
+* [x] After full download: write `OtaMetadata` to metadata sector
+* [x] Set graceful reboot flag (do not reboot mid-operation)
 * [ ] **Validate:** Slot B flash content matches original binary byte-for-byte (verify in GDB)
 
 ### Layer 4 — MQTT OTA Trigger
 
-* [ ] Subscribe `mqtt_task` to `ota/trigger` topic at init: `AT+MQTTSUB`
-* [ ] Parse trigger payload: version, filename, size, expected CRC32
-* [ ] Reject if `version <= current_version` (no downgrade)
-* [ ] Post semaphore to wake `ota_task` with download parameters
+* [x] Subscribe `mqtt_task` to `ota/trigger` topic at init: `AT+MQTTSUB`
+* [x] Parse trigger payload: version, filename, size, expected CRC32
+* [x] Reject if `version <= current_version` (no downgrade)
+* [x] Post semaphore to wake `ota_task` with download parameters
 * [ ] **Validate:** `mosquitto_pub` trigger on PC causes device to begin download
 
 ### Layer 5 — Watchdog and Rollback
 
-* [ ] Enable IWDG during OTA — fires if download stalls >30s
-* [ ] On reset after failed OTA: bootloader detects bad CRC, falls back to Slot A
-* [ ] Implement post-update health check — new firmware must publish MQTT heartbeat within 60s
-* [ ] Use RTC backup registers for OTA state that survives resets
+* [x] Enable IWDG during OTA *(always on, ~32 s, kicked by status task and download progress)* — fires if download stalls >30s
+* [x] On reset after failed OTA: bootloader detects bad CRC, falls back to Slot A
+* [ ] Implement post-update health check — new firmware must publish MQTT heartbeat within 60s *(not done: the copy design has no old image to return to — §2; the new app reports "applied vN" instead)*
+* [x] Use RTC backup registers for OTA state that survives resets *(RAM mailbox instead — §8)*
 * [ ] **Validate:** Power-cycle mid-download → device recovers and boots existing image
 
 ### Phase 6 Debugging Checklist
 
-* [ ] Flash layout confirmed with objdump — no overlap between slots
+* [x] Flash layout confirmed with objdump — no overlap between slots
 * [ ] Bootloader reads OTA metadata and validates magic correctly
-* [ ] CRC mismatch causes fallback to existing image
+* [x] CRC mismatch causes fallback to existing image
 * [ ] Slot B flash content matches original binary
-* [ ] Downgrade rejected (version check works)
+* [x] Downgrade rejected (version check works)
 * [ ] Watchdog fires if download stalls
 * [ ] Device recovers from power loss mid-download
 * [ ] Device recovers from power loss mid-flash-write

@@ -76,6 +76,13 @@ HttpResponse::HttpResponse(char *body_buf, size_t body_cap)
 
 void HttpResponse::append_body(char c)
 {
+    ++body_total_;
+    if (sink_) {
+        uint8_t b = static_cast<uint8_t>(c);
+        sink_(&b, 1, sink_ctx_);   /* byte-wise keeps the state machine simple;
+                                      the OTA writer batches into words itself */
+        return;
+    }
     if (body_len_ + 1 < body_cap_) {
         body_[body_len_++] = c;
         body_[body_len_]   = '\0';

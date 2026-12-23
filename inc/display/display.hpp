@@ -41,6 +41,9 @@ protected:
 void display_set_scene(Scene *scene);
 void display_request_refresh(void);     /* coalesces: N requests → 1 refresh */
 uint32_t display_frames_drawn(void);
+/* True from panel power-up to deep sleep. OTA waits for this to clear
+ * before resetting, so a refresh is never cut off half-way. */
+bool     display_is_busy(void);
 
 /* The task entry; create it with ≥ 512 words of stack. */
 void display_task(void *);

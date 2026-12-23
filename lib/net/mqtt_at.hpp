@@ -39,7 +39,7 @@ size_t mqtt_build_pubraw(char *out, size_t cap, const char *topic, size_t len,
 
 struct MqttMessage {
     char   topic[64];
-    char   payload[128];   /* NUL-terminated, truncated if longer */
+    char   payload[200];   /* NUL-terminated, truncated if longer (OTA trigger ≈ 110) */
     size_t payload_len;    /* length announced by the module       */
 };
 

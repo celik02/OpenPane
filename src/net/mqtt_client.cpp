@@ -17,9 +17,10 @@ static bool ok(AtEngine &at, const char *cmd, uint32_t timeout_ms)
 
 bool mqtt_connect(AtEngine &at, const char *host, uint16_t port, const char *device_id)
 {
-    char cmd[192], state_topic[64], cmd_topic[64], client_id[48];
+    char cmd[192], state_topic[64], cmd_topic[64], ota_topic[64], client_id[48];
     mqtt_topic(state_topic, sizeof state_topic, device_id, "state");
     mqtt_topic(cmd_topic, sizeof cmd_topic, device_id, "cmd");
+    mqtt_topic(ota_topic, sizeof ota_topic, device_id, "ota");
     strncpy(client_id, "openpane-", sizeof client_id);
     strncat(client_id, device_id, sizeof client_id - strlen(client_id) - 1);
 
@@ -34,6 +35,9 @@ bool mqtt_connect(AtEngine &at, const char *host, uint16_t port, const char *dev
     if (!mqtt_build_conn(cmd, sizeof cmd, host, port) || !ok(at, cmd, 10000))
         return false;
     if (!mqtt_build_sub(cmd, sizeof cmd, cmd_topic, 1) || !ok(at, cmd, 5000))
+        return false;
+    /* Phase 6: firmware update triggers (src/ota/ota.cpp) */
+    if (!mqtt_build_sub(cmd, sizeof cmd, ota_topic, 1) || !ok(at, cmd, 5000))
         return false;
 
     log_printf("[mqtt] connected to %s:%u, listening on %s\r\n", host,

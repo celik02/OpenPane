@@ -7,6 +7,9 @@
  *            retained heartbeat every 60 s; obey commands on
  *            openpane/<dev>/cmd; watchdog resets the module if nothing
  *            could be published for MQTT_WATCHDOG_MS.
+ *   Phase 6: OTA — a trigger on openpane/<dev>/ota makes this task download
+ *            the image into slot B (src/ota/ota.cpp) and reboot into the
+ *            bootloader. Results go to openpane/<dev>/ota/status.
  *
  * State machine:
  *
@@ -34,6 +37,8 @@
 #include "net/mqtt_at.hpp"
 #include "sensor/sensor.hpp"
 #include "display/display.hpp"
+#include "ota/ota.hpp"
+#include "version.hpp"
 #include "backoff.hpp"
 #include "logger.hpp"
 #include "rtos.hpp"
@@ -62,7 +67,6 @@ static constexpr const char *WEATHER_HOST = "api.openweathermap.org";
 #ifndef DEVICE_ID
 #define DEVICE_ID "dev1"
 #endif
-#define FIRMWARE_VERSION "0.5.0"
 
 static constexpr uint32_t SENSOR_PUBLISH_MS = 10000;
 static constexpr uint32_t STATE_PUBLISH_MS  = 60000;
@@ -113,6 +117,7 @@ static AtEngine         at(transport);
 static volatile bool    link_lost   = false;
 static volatile bool    mqtt_up     = false;
 static volatile bool    force_fetch = false;
+static const char *volatile ota_note = nullptr;   /* trigger verdict to publish */
 
 /* Commands arriving on openpane/<dev>/cmd. Runs inside whatever AT call is
  * in progress, so it must not issue AT commands itself — it only sets flags
@@ -128,6 +133,8 @@ static void handle_command(const char *payload)
         log_printf("[mqtt] unknown command\r\n");
 }
 
+static char topic_sensor[64], topic_state[64], topic_ota[64], topic_ota_status[64];
+
 /* Unsolicited lines: AP loss and MQTT events. */
 static void on_urc(const char *line, AtLine kind, void *)
 {
@@ -136,8 +143,15 @@ static void on_urc(const char *line, AtLine kind, void *)
         log_printf("[net] URC: %s\r\n", line);
     } else if (kind == AtLine::MQTT) {
         MqttMessage m;
-        if (mqtt_parse_subrecv(line, &m))
-            handle_command(m.payload);
+        if (mqtt_parse_subrecv(line, &m)) {
+            if (strcmp(m.topic, topic_ota) == 0) {
+                const char *verdict = ota_on_message(m.payload);
+                log_printf("[ota] trigger: %s\r\n", verdict);
+                if (!ota_pending())
+                    ota_note = verdict;   /* rejected: tell the backend why */
+            } else
+                handle_command(m.payload);
+        }
         else if (mqtt_is_disconnected_urc(line)) {
             mqtt_up = false;
             log_printf("[mqtt] broker connection lost\r\n");
@@ -305,8 +319,6 @@ static void fetch_weather(void)
 
 /* ---- MQTT publishing (Phase 5) --------------------------------------------*/
 
-static char topic_sensor[64], topic_state[64];
-
 static bool publish_sensor(void)
 {
     SensorData d = sensor_latest();
@@ -323,9 +335,33 @@ static bool publish_state(void)
     WifiStatus w = wifi_status();
     char json[160];
     snprintf(json, sizeof json,
-             "{\"online\":true,\"ver\":\"%s\",\"up\":%lu,\"ip\":\"%s\",\"ping\":%lu,\"frames\":%lu}",
-             FIRMWARE_VERSION, kernel_ticks() / 1000, w.ip, w.ping_ms, display_frames_drawn());
+             "{\"online\":true,\"ver\":%u,\"up\":%lu,\"ip\":\"%s\",\"ping\":%lu,\"frames\":%lu}",
+             static_cast<unsigned>(FW_VERSION), kernel_ticks() / 1000, w.ip, w.ping_ms,
+             display_frames_drawn());
     return mqtt_publish(at, topic_state, json, true);
+}
+
+/* ---- OTA (Phase 6) --------------------------------------------------------*/
+
+static void publish_ota_status(const char *status)
+{
+    char json[96];
+    snprintf(json, sizeof json, "{\"ver\":%u,\"status\":\"%s\"}",
+             static_cast<unsigned>(FW_VERSION), status);
+    if (mqtt_up)
+        mqtt_publish(at, topic_ota_status, json, true);
+}
+
+/* Runs the whole update. Only returns if it failed. */
+static void run_ota(void)
+{
+    publish_ota_status("downloading");
+    OtaResult r = ota_download(at);
+    publish_ota_status(ota_result_name(r));
+    if (r != OtaResult::OK)
+        return;                         /* slot A untouched, keep running */
+    mqtt_disconnect(at);                /* clean: no "offline" Last Will */
+    ota_reboot();
 }
 
 /* ---- Task ----------------------------------------------------------------*/
@@ -336,6 +372,9 @@ void net_task(void *)
     at.set_urc_handler(on_urc, nullptr);
     mqtt_topic(topic_sensor, sizeof topic_sensor, DEVICE_ID, "sensor");
     mqtt_topic(topic_state, sizeof topic_state, DEVICE_ID, "state");
+    mqtt_topic(topic_ota, sizeof topic_ota, DEVICE_ID, "ota");
+    mqtt_topic(topic_ota_status, sizeof topic_ota_status, DEVICE_ID, "ota/status");
+    bool boot_reported = false;
 
     Backoff backoff(2000, 120000, 20, kernel_ticks() | 1);
     int     fails_in_row = 0;
@@ -380,6 +419,21 @@ void net_task(void *)
                     mqtt_up     = mqtt_connect(at, MQTT_HOST, MQTT_PORT, DEVICE_ID);
                     next_mqtt   = kernel_ticks() + MQTT_RETRY_MS;
                     last_pub_ok = kernel_ticks();
+                    /* Tell the backend once what the bootloader did. */
+                    if (mqtt_up && !boot_reported && ota_boot_summary()[0]) {
+                        publish_ota_status(ota_boot_summary());
+                        boot_reported = true;
+                    }
+                }
+
+                if (ota_note) {
+                    publish_ota_status(ota_note);
+                    ota_note = nullptr;
+                }
+                if (ota_pending()) {
+                    run_ota();                      /* returns only on failure */
+                    last_pub_ok = kernel_ticks();
+                    next_check  = kernel_ticks();   /* re-check the link now */
                 }
 
                 if (mqtt_up && tick_reached(now, next_sensor)) {

@@ -20,6 +20,19 @@ The link step prints RAM / FLASH usage (`--print-memory-usage`). Keep an eye
 on RAM: the e-paper band buffers, task stacks and network buffers all live
 in the 128 KB of SRAM.
 
+### With the bootloader (Phase 6)
+
+```bash
+make bootloader               # → build/boot/bootloader.elf (0x08000000, 32 KB)
+make OTA=1                    # → build/ota/dashboard.bin linked for slot A (0x08010000), patched
+make flash-ota                # first install: bootloader + app + erase OTA metadata
+make OTA=1 FW_VERSION=7       # → build/ota/openpane_v7.bin to push over the air
+```
+
+Plain `make` / `make flash` still produce a standalone image at
+`0x08000000` that runs without the bootloader. Flashing it overwrites the
+bootloader. Details: [phase6-ota.md](phase6-ota.md) §9.
+
 ## Host unit tests
 
 ```bash

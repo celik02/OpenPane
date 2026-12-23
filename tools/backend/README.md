@@ -1,4 +1,4 @@
-# OpenPane backend (Phase 5)
+# OpenPane backend (Phases 5–6)
 
 Small PC-side tools for the MQTT pipeline:
 
@@ -15,6 +15,8 @@ STM32 ──USART1──► ESP8266 ──WiFi──► Mosquitto broker ──�
 | `openpane/<dev>/sensor` | device → PC | `{"t":22.41,"h":41.2,"p":1006.53,"src":"bme280","up":123}` | every 10 s |
 | `openpane/<dev>/state`  | device → PC | `online` / JSON heartbeat / `offline` | retained; `offline` is the Last Will |
 | `openpane/<dev>/cmd`    | PC → device | `refresh`, `weather` | QoS 1 |
+| `openpane/<dev>/ota`    | PC → device | `{"version":7,"host":"…","port":8000,"path":"/openpane_v7.bin","size":64308,"crc":"0x…"}` | Phase 6, QoS 1, not retained |
+| `openpane/<dev>/ota/status` | device → PC | `{"ver":6,"status":"downloading"}` → `ok` → (reboot) `applied v7`, or an error | retained |
 
 ## Setup
 
@@ -43,6 +45,19 @@ mosquitto_sub -h localhost -t 'openpane/#' -v          # raw view (Phase 5 valid
 
 No hardware yet? `python3 fake_device.py --device fake1` publishes the same
 topics and payloads as the firmware.
+
+## Firmware update (Phase 6)
+
+```bash
+make OTA=1 FW_VERSION=7                                   # from the repo root
+python3 ota_publish.py --device dev1 ../../build/ota/openpane_v7.bin
+```
+
+`ota_publish.py` checks the image header and CRC, serves the file over HTTP
+on port 8000, sends the trigger and prints the device's progress until it
+reports `applied v7`. The device must be able to reach your PC on that port
+(firewall!). `fake_device.py` simulates the device side of this too. See
+[docs/phase6-ota.md](../../docs/phase6-ota.md).
 
 ## Robustness checks
 

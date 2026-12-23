@@ -21,7 +21,8 @@ src/rtos.cpp \
 src/sync.cpp \
 src/logger.cpp \
 src/fault_handlers.cpp \
-src/syscalls.cpp
+src/syscalls.cpp \
+src/fw_header.cpp
 
 # Register-level peripheral drivers
 CXX_SOURCES += \
@@ -30,7 +31,9 @@ src/drivers/usart2.cpp \
 src/drivers/spi2.cpp \
 src/drivers/epd7in5b.cpp \
 src/drivers/usart1.cpp \
-src/drivers/i2c1.cpp
+src/drivers/i2c1.cpp \
+src/drivers/flash.cpp \
+src/drivers/iwdg.cpp
 
 # Services (tasks that own a peripheral)
 CXX_SOURCES += \
@@ -40,7 +43,8 @@ src/net/net_task.cpp \
 src/app/content.cpp \
 src/app/weather_app.cpp \
 src/net/mqtt_client.cpp \
-src/sensor/sensor_task.cpp
+src/sensor/sensor_task.cpp \
+src/ota/ota.cpp
 
 # Portable logic shared with the host unit tests (lib/*.cpp)
 LIB_SOURCES = \
@@ -59,7 +63,11 @@ lib/weather.cpp \
 lib/ui/weather_screen.cpp \
 lib/net/mqtt_at.cpp \
 lib/sensor/bme280_comp.cpp \
-lib/sensor/sensor_data.cpp
+lib/sensor/sensor_data.cpp \
+lib/crc32.cpp \
+lib/ota/ota_format.cpp \
+lib/ota/ota_writer.cpp \
+lib/ota/boot_logic.cpp
 CXX_SOURCES += $(LIB_SOURCES)
 
 ASM_SOURCES = startup/startup_stm32f446xx.s
@@ -89,6 +97,20 @@ MCU      = $(CPU) -mthumb $(FPU) $(FLOAT)
 
 C_DEFS   = -DSTM32F446xx
 
+# Firmware version (integer). OTA only accepts updates with a higher one:
+#   make OTA=1 FW_VERSION=7
+FW_VERSION ?= 6
+C_DEFS  += -DFW_VERSION=$(FW_VERSION)
+
+# make OTA=1 → link the app for slot A (0x08010000) behind the bootloader,
+# into build/ota/, and patch size + CRC into its header (tools/fw_patch.py).
+ifeq ($(OTA), 1)
+BUILD_DIR = build/ota
+LDSCRIPT  = linker/app_slot_a.ld
+else
+LDSCRIPT  = linker/stm32f446re.ld
+endif
+
 # make DEMO_NO_MUTEX=1 → logger skips its mutex (Phase 1 garbled-UART demo)
 ifeq ($(DEMO_NO_MUTEX), 1)
 C_DEFS  += -DDEMO_NO_MUTEX
@@ -115,8 +137,7 @@ endif
 CFLAGS   += -MMD -MP -MF"$(@:%.o=%.d)"
 CXXFLAGS += -MMD -MP -MF"$(@:%.o=%.d)"
 
-LDSCRIPT = linker/stm32f446re.ld
-LDFLAGS  = $(MCU) -specs=nano.specs -T$(LDSCRIPT) -lc -lm -lnosys \
+LDFLAGS  = $(MCU) -specs=nano.specs -Llinker -T$(LDSCRIPT) -lc -lm -lnosys \
            -Wl,-Map=$(BUILD_DIR)/$(TARGET).map,--cref -Wl,--gc-sections \
            -Wl,--no-warn-rwx-segments -Wl,--print-memory-usage
 
@@ -135,6 +156,12 @@ endif
 endif
 
 all: $(BUILD_DIR)/$(TARGET).elf $(BUILD_DIR)/$(TARGET).hex $(BUILD_DIR)/$(TARGET).bin
+ifeq ($(OTA), 1)
+	@# Re-extract the .bin every time: the patched file is newer than the
+	@# .elf, and a fast rebuild can land in the same second (make 3.81).
+	$(BIN) $(BUILD_DIR)/$(TARGET).elf $(BUILD_DIR)/$(TARGET).bin
+	python3 tools/fw_patch.py $(BUILD_DIR)/$(TARGET).bin --copy-to $(BUILD_DIR)
+endif
 
 OBJECTS  = $(addprefix $(BUILD_DIR)/,$(notdir $(C_SOURCES:.c=.o)))
 vpath %.c $(sort $(dir $(C_SOURCES)))
@@ -155,6 +182,18 @@ $(BUILD_DIR)/%.o: %.s Makefile | $(BUILD_DIR)
 $(BUILD_DIR)/$(TARGET).elf: $(OBJECTS) Makefile
 	$(CXX) $(OBJECTS) $(LDFLAGS) -o $@
 	$(SZ) $@
+
+# Changing FW_VERSION on the command line does not touch any file, so make
+# would not rebuild. The last version built is remembered in
+# $(BUILD_DIR)/fw_version; when it differs, the objects that embed the
+# version and the .elf are deleted. This happens while the Makefile is
+# being READ ($(shell) at parse time), before make looks at timestamps —
+# deleting them inside a recipe is too late, because make 3.81 has already
+# cached their timestamps by then.
+VERSION_OBJS = $(addprefix $(BUILD_DIR)/,fw_header.o main.o net_task.o ota.o)
+ifneq ($(shell cat $(BUILD_DIR)/fw_version 2>/dev/null),$(FW_VERSION))
+$(shell mkdir -p $(BUILD_DIR) && rm -f $(VERSION_OBJS) $(BUILD_DIR)/$(TARGET).elf && echo $(FW_VERSION) > $(BUILD_DIR)/fw_version)
+endif
 
 $(BUILD_DIR)/%.hex: $(BUILD_DIR)/%.elf | $(BUILD_DIR)
 	$(HEX) $< $@
@@ -208,10 +247,72 @@ preview: $(TEST_BUILD)/preview
 $(TEST_BUILD)/preview: tools/preview.cpp $(LIB_SOURCES) $(wildcard lib/*.hpp lib/*/*.hpp) | $(TEST_BUILD)
 	$(HOST_CXX) -std=c++17 -O1 -Wall -I$(ROOT)/lib tools/preview.cpp $(LIB_SOURCES) -o $@
 
-.PHONY: all clean flash test preview
+.PHONY: all clean flash test preview bootloader flash-bootloader flash-ota
 
 flash: $(BUILD_DIR)/$(TARGET).elf
 	openocd -f interface/stlink.cfg -f target/stm32f4x.cfg \
 	        -c "program $(BUILD_DIR)/$(TARGET).elf verify reset exit"
+
+######################################
+# Phase 6 — bootloader + OTA images
+#
+#   make bootloader             → build/boot/bootloader.{elf,bin}   (0x08000000, 32 KB)
+#   make OTA=1                  → build/ota/dashboard.bin, patched  (0x08010000)
+#   make flash-ota              → flash both (first install, needs ST-LINK)
+#   make OTA=1 FW_VERSION=7     → build/ota/openpane_v7.bin for tools/ota_publish.py
+#
+# The bootloader is its own small program: startup + CMSIS system file +
+# the flash driver + the portable OTA logic from lib/. Same compiler flags.
+######################################
+BOOT_DIR     = build/boot
+BOOT_SOURCES = bootloader/main.cpp src/drivers/flash.cpp \
+               lib/crc32.cpp lib/ota/ota_format.cpp lib/ota/boot_logic.cpp lib/json.cpp
+BOOT_OBJECTS = $(addprefix $(BOOT_DIR)/,$(notdir $(BOOT_SOURCES:.cpp=.o))) \
+               $(BOOT_DIR)/system_stm32f4xx.o $(BOOT_DIR)/startup_stm32f446xx.o
+BOOT_CXXFLAGS = $(MCU) $(C_DEFS) $(C_INCLUDES) -Os -g -Wall -fdata-sections -ffunction-sections \
+                -std=c++17 -fno-exceptions -fno-rtti -fno-threadsafe-statics
+BOOT_LDFLAGS  = $(MCU) -specs=nano.specs -Llinker -Tlinker/bootloader.ld -lc -lnosys \
+                -Wl,-Map=$(BOOT_DIR)/bootloader.map -Wl,--gc-sections \
+                -Wl,--no-warn-rwx-segments -Wl,--print-memory-usage
+
+bootloader: $(BOOT_DIR)/bootloader.bin
+
+$(BOOT_DIR)/%.o: bootloader/%.cpp Makefile | $(BOOT_DIR)
+	$(CXX) -c $(BOOT_CXXFLAGS) $< -o $@
+$(BOOT_DIR)/%.o: src/drivers/%.cpp Makefile | $(BOOT_DIR)
+	$(CXX) -c $(BOOT_CXXFLAGS) $< -o $@
+$(BOOT_DIR)/%.o: lib/%.cpp Makefile | $(BOOT_DIR)
+	$(CXX) -c $(BOOT_CXXFLAGS) $< -o $@
+$(BOOT_DIR)/%.o: lib/ota/%.cpp Makefile | $(BOOT_DIR)
+	$(CXX) -c $(BOOT_CXXFLAGS) $< -o $@
+$(BOOT_DIR)/system_stm32f4xx.o: src/system_stm32f4xx.c Makefile | $(BOOT_DIR)
+	$(CC) -c $(CFLAGS:-Og=-Os) $< -o $@
+$(BOOT_DIR)/startup_stm32f446xx.o: startup/startup_stm32f446xx.s Makefile | $(BOOT_DIR)
+	$(AS) -c $(ASFLAGS) $< -o $@
+
+$(BOOT_DIR)/bootloader.elf: $(BOOT_OBJECTS)
+	$(CXX) $(BOOT_OBJECTS) $(BOOT_LDFLAGS) -o $@
+	$(SZ) $@
+$(BOOT_DIR)/bootloader.bin: $(BOOT_DIR)/bootloader.elf
+	$(BIN) $< $@
+
+$(BOOT_DIR):
+	mkdir -p $@
+
+flash-bootloader: $(BOOT_DIR)/bootloader.elf
+	openocd -f interface/stlink.cfg -f target/stm32f4x.cfg \
+	        -c "program $(BOOT_DIR)/bootloader.elf verify exit"
+
+# The PATCHED .bin goes to slot A — the .elf still has size/CRC = 0 in its
+# header, and the bootloader would refuse it. Sector 2 (OTA metadata) is
+# erased so no stale update is applied on the first boot.
+flash-ota: $(BOOT_DIR)/bootloader.elf
+	$(MAKE) OTA=1 all
+	openocd -f interface/stlink.cfg -f target/stm32f4x.cfg \
+	        -c "init" -c "reset halt" \
+	        -c "flash erase_sector 0 2 2" \
+	        -c "program $(BOOT_DIR)/bootloader.elf verify" \
+	        -c "program build/ota/$(TARGET).bin 0x08010000 verify" \
+	        -c "reset run" -c "exit"
 
 -include $(wildcard $(BUILD_DIR)/*.d)

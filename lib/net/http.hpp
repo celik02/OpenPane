@@ -39,6 +39,13 @@ class HttpResponse {
 public:
     HttpResponse(char *body_buf, size_t body_cap);
 
+    /* Streaming mode (Phase 6, firmware download): body bytes go to `sink`
+     * instead of the buffer, so a 190 KB image needs no 190 KB of RAM.
+     * The buffer may then be nullptr / 0. */
+    using BodySink = void (*)(const uint8_t *data, size_t len, void *ctx);
+    void set_body_sink(BodySink sink, void *ctx) { sink_ = sink; sink_ctx_ = ctx; }
+    uint32_t body_total() const { return body_total_; }   /* bytes seen, either mode */
+
     void feed(const uint8_t *data, size_t len);
     void feed(const char *s);                 /* convenience for tests */
     /* The connection closed. Completes a read-until-close body. */
@@ -61,6 +68,10 @@ private:
 
     void on_line();                  /* a complete header-area line */
     void append_body(char c);
+
+    BodySink sink_       = nullptr;
+    void    *sink_ctx_   = nullptr;
+    uint32_t body_total_ = 0;
 
     char    *body_;
     size_t   body_cap_;

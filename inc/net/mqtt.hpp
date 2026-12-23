@@ -4,7 +4,7 @@
 /* ---------------------------------------------------------------------------
  * mqtt.hpp — MQTT session on top of the AT engine (runs inside net_task).
  *
- *   mqtt_connect()     USERCFG → CONNCFG (LWT) → CONN → SUB cmd topic
+ *   mqtt_connect()     USERCFG → CONNCFG (LWT) → CONN → SUB cmd + ota topics
  *                      → publish retained "online" state
  *   mqtt_publish()     PUBRAW: '>' prompt, raw payload, wait +MQTTPUB:OK
  *

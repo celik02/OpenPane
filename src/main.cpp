@@ -1,5 +1,6 @@
 /* ---------------------------------------------------------------------------
- * main.cpp — Phase 5 application: weather display + sensor telemetry over MQTT.
+ * main.cpp — Phase 6 application: weather display + sensor telemetry over
+ * MQTT, updatable over the air.
  *
  *   status    every 1 s: tick count, idle wake-ups, WiFi state, free stack
  *   blink     LD2: fast blink (100 ms) = no WiFi, slow (1 s) = connected
@@ -12,8 +13,11 @@
  * Data flow:  net_task ─HTTP/JSON─► ContentModel ─sem─► app_task ─► display
  *             sensor_task ─► SensorData ─► net_task ─MQTT─► broker ─► PC dashboard
  *
- * Phase 5 validation gate: sensor readings visible in real time on the PC
- * (tools/backend/subscriber.py), with the STM32 as the data source.
+ * Phase 6: the same program runs either alone at 0x08000000 (`make`) or
+ * behind the bootloader in slot A at 0x08010000 (`make OTA=1`). The only
+ * difference at run time is where the vector table is, which is why main()
+ * starts by pointing VTOR at it. An independent watchdog (iwdg) resets the
+ * board if the scheduler ever stops running the status task.
  * ------------------------------------------------------------------------- */
 
 #include "stm32f4xx.h"
@@ -26,9 +30,13 @@
 #include "net/wifi.hpp"
 #include "drivers/usart1.hpp"
 #include "sensor/sensor.hpp"
+#include "drivers/iwdg.hpp"
+#include "ota/ota.hpp"
+#include "version.hpp"
 #include <stdio.h>
 
 void enable_processor_faults(void);   /* fault_handlers.cpp */
+extern "C" uint32_t g_pfnVectors[];   /* startup_stm32f446xx.s */
 
 static void status_task(void *)
 {
@@ -44,6 +52,7 @@ static void status_task(void *)
             len += snprintf(line + len, sizeof line - len, " %s=%luB",
                             task_name(i), task_stack_unused_words(i) * 4);
         log_printf("%s\r\n", line);
+        iwdg_kick();   /* the scheduler is alive: this task just ran */
         task_delay(1000);
     }
 }
@@ -75,11 +84,25 @@ alignas(8) static uint32_t sensor_stack[384];
 
 int main(void)
 {
+    /* Vector table = start of THIS image (0x08000000 or 0x08010000). The
+     * bootloader already set VTOR before jumping, but this also covers a
+     * debugger that loads the .elf and starts at Reset_Handler directly. */
+    SCB->VTOR = reinterpret_cast<uint32_t>(g_pfnVectors);
+    __DSB();
+
+    bool wdg_reset = iwdg_caused_last_reset();
     enable_processor_faults();
     clock_init_84mhz();          /* before anything that depends on clock speed */
     usart2_init(115200);
 
-    log_printf("\r\nOpenPane booting — SYSCLK %lu Hz\r\n", SystemCoreClock);
+    log_printf("\r\nOpenPane v%u booting — SYSCLK %lu Hz, vectors at 0x%08lX\r\n",
+               static_cast<unsigned>(FW_VERSION), SystemCoreClock, SCB->VTOR);
+    if (wdg_reset)
+        log_printf("! last reset was caused by the watchdog\r\n");
+    ota_boot_init();
+    if (ota_boot_summary()[0])
+        log_printf("[ota] bootloader: %s\r\n", ota_boot_summary());
+    iwdg_start();
 
     task_create("status",   status_task,   nullptr, STACK(status_stack));
     task_create("blink",    blink_task,    nullptr, STACK(blink_stack));
